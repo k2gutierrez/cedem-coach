@@ -86,3 +86,21 @@ Notas para cuando se aborde:
   coordinación. Lo nuevo es el rol y una tabla de accesos (cliente ↔ consultor).
 - Habría que definir qué pasa si el PM cambia, y quién puede revocar un acceso.
 - Los coaches actuales seguirían viendo solo a sus alumnos; el modelo de acceso nuevo convive.
+
+### Interfaz del PM (distinta a la del coach)
+
+- **No da de alta alumnos.** Da de alta a **los dueños** de la empresa cliente (una o varias personas).
+- Tiene su propio **Consejo**, y además puede crear **Consejos por proyecto** (por ejemplo DECV,
+  querencia, etc.) para llevar el control de cada proyecto con ese cliente.
+- Puede **crear plantillas** para solicitar documentos (PDF u otros) con la información del cliente,
+  y descargarlos, igual que la coordinación.
+- Puede subir transcripciones y documentos del cliente, y consultar al agente.
+
+### Decisiones pendientes de definir
+
+1. **Alcance de las plantillas del PM**: ¿son solo suyas o quedan disponibles para todos? Si son
+   globales, conviene que la coordinación las revise antes de publicarlas.
+2. **Terminología y datos**: hoy la tabla se llama `alumnos`. ¿Se reutiliza para "dueños" con un
+   tipo, o se crea una entidad aparte? Afecta reportes y documentos.
+3. **Consejo por proyecto**: ¿es una sesión más con un proyecto asociado, o una entidad propia con
+   sus participantes? Define cómo se analiza su transcripción y qué documentos genera.
