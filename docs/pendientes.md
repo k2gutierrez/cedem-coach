@@ -68,6 +68,14 @@ Pendiente de diseñar. La idea planteada por la dirección:
 - Es un permiso por cliente, no por persona: el mismo consultor puede tener acceso a unos clientes
   y a otros no, y quien lo autoriza es el PM de ese cliente.
 
+Modelo de permisos acordado (solo el administrador mueve estas piezas):
+
+- El **administrador** asigna el cliente a un PM, cambia de PM y revoca el acceso.
+- El **administrador** decide qué consultores entran a cada cliente (uno o varios).
+- El **PM** trabaja los clientes que le asignaron; no puede asignarse clientes ni dar accesos.
+- El **consultor** solo ve los clientes donde lo habilitaron; tampoco puede dar accesos.
+- Todo movimiento queda con autor y fecha, para que la auditoría pueda reconstruirlo.
+
 Notas para cuando se aborde:
 
 - No requiere mover datos: el material de la firma ya es global y las plantillas ya son de la
