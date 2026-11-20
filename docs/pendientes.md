@@ -58,3 +58,19 @@ para no bloquear el registro.
 - Revisar si conviene que el admin pueda crear usuarios desde la app (hoy es por terminal).
 - Los videos del Consejo **no** van en la app: se acordó que se quedan en la plataforma de Euncet
   y se respaldan aparte, en un drive de la firma.
+
+## 7 · Fase 2: project managers y consultores
+
+Pendiente de diseñar. La idea planteada por la dirección:
+
+- Usuarios con rol **project manager**, que gestionan clientes.
+- Cada PM registra qué consultores (uno o varios) pueden acceder al expediente de cada cliente.
+- Es un permiso por cliente, no por persona: el mismo consultor puede tener acceso a unos clientes
+  y a otros no, y quien lo autoriza es el PM de ese cliente.
+
+Notas para cuando se aborde:
+
+- No requiere mover datos: el material de la firma ya es global y las plantillas ya son de la
+  coordinación. Lo nuevo es el rol y una tabla de accesos (cliente ↔ consultor).
+- Habría que definir qué pasa si el PM cambia, y quién puede revocar un acceso.
+- Los coaches actuales seguirían viendo solo a sus alumnos; el modelo de acceso nuevo convive.
