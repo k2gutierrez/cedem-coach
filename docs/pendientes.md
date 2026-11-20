@@ -96,11 +96,26 @@ Notas para cuando se aborde:
   y descargarlos, igual que la coordinación.
 - Puede subir transcripciones y documentos del cliente, y consultar al agente.
 
+### Modelo de datos acordado (fase 2)
+
+Cuatro piezas, separadas de `alumnos` (que se queda como está para el máster):
+
+1. **Cliente** — la empresa. El administrador le asigna uno o varios PM y habilita consultores.
+2. **Personas del cliente** — los dueños y familiares que reciben coaching. Se dan de alta como se
+   dan de alta los alumnos, con: nombre, papel en la familia (fundador, segunda o tercera
+   generación), puesto, y si trabaja dentro o fuera de la empresa.
+3. **Proyectos** — los frentes de trabajo con ese cliente: Consejo, Diseño de la Estrategia de
+   Generación de Valor, Querencias, etc. Cada proyecto guarda sus minutas y su documentación.
+4. **Sesiones** — de una persona (coaching individual) o de un proyecto (sesión de equipo o Consejo).
+
+### Plantillas del PM
+
+- Son **privadas**: cada PM crea las suyas y solo él las usa.
+- Puede **compartirlas** para que el administrador las revise y las vuelva globales.
+
 ### Decisiones pendientes de definir
 
-1. **Alcance de las plantillas del PM**: ¿son solo suyas o quedan disponibles para todos? Si son
-   globales, conviene que la coordinación las revise antes de publicarlas.
-2. **Terminología y datos**: hoy la tabla se llama `alumnos`. ¿Se reutiliza para "dueños" con un
-   tipo, o se crea una entidad aparte? Afecta reportes y documentos.
-3. **Consejo por proyecto**: ¿es una sesión más con un proyecto asociado, o una entidad propia con
-   sus participantes? Define cómo se analiza su transcripción y qué documentos genera.
+1. ¿Una sesión de coaching individual cuelga de la persona, y una de proyecto del proyecto? ¿O ambas
+   cuelgan del cliente y solo se etiquetan?
+2. ¿Un documento generado puede mezclar información de una persona y de un proyecto, o van separados?
+3. ¿Los documentos del cliente los ve cualquiera de sus PM, o solo quien los generó?
