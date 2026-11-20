@@ -74,7 +74,11 @@ Modelo de permisos acordado (solo el administrador mueve estas piezas):
 - El **administrador** decide qué consultores entran a cada cliente (uno o varios).
 - El **PM** trabaja los clientes que le asignaron; no puede asignarse clientes ni dar accesos.
 - El **consultor** solo ve los clientes donde lo habilitaron; tampoco puede dar accesos.
-- Todo movimiento queda con autor y fecha, para que la auditoría pueda reconstruirlo.
+- El **PM trabaja el expediente de su cliente igual que un coach el de su alumno**: sube
+  transcripciones y documentos, genera minutas y documentos, y consulta al agente. Lo único que no
+  puede es mover accesos.
+- Todo movimiento queda con autor y fecha, para que la auditoría pueda reconstruirlo: quién asignó
+  el cliente, quién dio o quitó acceso a un consultor, y cuándo.
 
 Notas para cuando se aborde:
 
