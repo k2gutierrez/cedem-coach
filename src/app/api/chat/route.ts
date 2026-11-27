@@ -408,7 +408,19 @@ export async function POST(req: Request) {
   });
 
   if (!r.ok || !r.body) {
-    return NextResponse.json({ error: `agente_${r.status}` }, { status: 502 });
+    const detalle = await r.text().catch(() => "");
+    console.error("[chat] el proveedor respondió", r.status, detalle.slice(0, 300));
+
+    const mensaje =
+      r.status === 401
+        ? "La llave de inteligencia artificial venció. La coordinación debe renovarla."
+        : r.status === 429
+          ? /quota|insufficient/i.test(detalle)
+            ? "La cuenta de inteligencia artificial se quedó sin saldo. Avisa a la coordinación."
+            : "El servicio de inteligencia artificial está saturado. Intenta en un minuto."
+          : `El agente no respondió (código ${r.status}). Intenta de nuevo.`;
+
+    return NextResponse.json({ error: mensaje }, { status: 502 });
   }
 
   const lector = r.body.getReader();

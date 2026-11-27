@@ -121,9 +121,13 @@ export default function Chat({
         });
       }
     } catch (e) {
-      toast.error("El agente no respondió. Revisa la conexión e intenta de nuevo.");
+      const mensaje = (e as Error).message;
+      const claro =
+        mensaje && mensaje !== "Failed to fetch" && !/^Error \d+$/.test(mensaje)
+          ? mensaje
+          : "El agente no respondió. Revisa la conexión e intenta de nuevo.";
+      toast.error(claro, { duration: 9000 });
       setMensajes((prev) => prev.filter((m) => m.texto || m.rol === "user"));
-      void e;
     } finally {
       setPensando(false);
     }
