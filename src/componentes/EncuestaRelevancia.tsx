@@ -1,0 +1,216 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+
+type Participante = { nombre: string; email: string; presente: boolean };
+
+type Cargado = {
+  abierta: boolean;
+  ronda: { nombre: string; periodo: string; cierra: string; estado: string };
+  consejo: { nombre: string; coach: string };
+  rol: "alumno" | "coach";
+  email: string;
+  participantes: Participante[];
+  coachContesto: boolean;
+  miVoto: Record<string, number> | null;
+  miAsistencia: Record<string, boolean> | null;
+};
+
+export default function EncuestaRelevancia({ token, coach = false }: { token: string; coach?: boolean }) {
+  const [email, setEmail] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const [datos, setDatos] = useState<Cargado | null>(null);
+  const [votos, setVotos] = useState<Record<string, number>>({});
+  const [ausentes, setAusentes] = useState<Record<string, boolean>>({});
+  const [listo, setListo] = useState(false);
+
+  const llamar = async (cuerpo: Record<string, unknown>) => {
+    const r = await fetch(`/api/relevancia/${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...cuerpo, email }),
+    });
+    return { ok: r.ok, datos: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  const entrar = async () => {
+    if (!email.trim()) return toast.error("Escribe tu correo.");
+    setCargando(true);
+    try {
+      const { ok, datos: d } = await llamar({ accion: "cargar" });
+      if (!ok) return toast.error(String(d.error || "No se pudo entrar."), { duration: 9000 });
+
+      const info = d as unknown as Cargado;
+      if (coach && info.rol !== "coach") {
+        return toast.error("Este correo no es el del coach de este Consejo.");
+      }
+      setDatos(info);
+      setVotos(info.miVoto ?? {});
+      setAusentes(info.miAsistencia ?? {});
+    } catch {
+      toast.error("Se cortó la conexión. Intenta de nuevo.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const enviar = async () => {
+    if (!datos) return;
+    setCargando(true);
+    try {
+      const { ok, datos: d } = await llamar({
+        accion: "votar",
+        votos,
+        ...(datos.rol === "coach"
+          ? {
+              asistencia: Object.fromEntries(
+                datos.participantes.map((p) => [p.email, ausentes[p.email] !== true])
+              ),
+            }
+          : {}),
+      });
+      if (!ok) return toast.error(String(d.error || "No se pudo guardar."), { duration: 9000 });
+
+      setListo(true);
+      toast.success("Guardado. Puedes corregirlo mientras la encuesta esté abierta.");
+    } catch {
+      toast.error("Se cortó la conexión. Intenta de nuevo.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const presentes = (datos?.participantes ?? []).filter((p) => p.presente);
+  const evaluables =
+    datos?.rol === "coach"
+      ? presentes
+      : presentes.filter((p) => p.email !== datos?.email);
+
+  const marcar = (emailObjetivo: string, valor: 100 | 60) => {
+    const nuevo: Record<string, number> = {};
+    for (const p of evaluables) {
+      nuevo[p.email] = p.email === emailObjetivo ? valor : 80;
+    }
+    // Conservar el otro extremo si ya estaba elegido
+    const otro = valor === 100 ? 60 : 100;
+    const previoOtro = Object.entries(votos).find(([e, v]) => v === otro && e !== emailObjetivo);
+    if (previoOtro) nuevo[previoOtro[0]] = otro;
+    setVotos(nuevo);
+  };
+
+  if (!datos) {
+    return (
+      <div className="tarjeta" style={{ padding: 24 }}>
+        <label htmlFor="correo" className="text-sm font-semibold">
+          {coach ? "Tu correo de coach" : "Tu correo del máster"}
+        </label>
+        <input
+          id="correo"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={coach ? "nombre@cedem.com.mx" : "tu@correo.com"}
+          className="mt-2 w-full rounded-xl border border-[var(--borde)] p-3"
+        />
+        <button type="button" className="btn btn-primario mt-4" onClick={() => void entrar()} disabled={cargando}>
+          {cargando ? "Entrando…" : "Entrar"}
+        </button>
+      </div>
+    );
+  }
+
+  const cerrada = !datos.abierta || datos.ronda.estado === "cerrada";
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="tarjeta" style={{ padding: 20 }}>
+        <strong className="text-lg">{datos.consejo.nombre}</strong>
+        <p className="mt-1 text-sm text-[var(--texto-suave)]">
+          {datos.ronda.nombre} · cierra el{" "}
+          {new Date(datos.ronda.cierra).toLocaleString("es-MX", {
+            dateStyle: "long",
+            timeStyle: "short",
+            timeZone: "America/Mexico_City",
+          })}
+        </p>
+        {cerrada && (
+          <p className="mt-2 font-semibold" style={{ color: "#a32217" }}>
+            La encuesta está cerrada. Gracias por participar.
+          </p>
+        )}
+      </div>
+
+      {datos.rol === "coach" && !cerrada && (
+        <div className="tarjeta" style={{ padding: 20 }}>
+          <h2 className="text-lg font-bold">1 · ¿Quién asistió?</h2>
+          <p className="mt-1 text-sm text-[var(--texto-suave)]">
+            El que marques como ausente recibe 60 automático, sin importar los votos.
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            {datos.participantes.map((p) => (
+              <label key={p.email} className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={ausentes[p.email] !== true}
+                  onChange={(e) => setAusentes((prev) => ({ ...prev, [p.email]: !e.target.checked }))}
+                />
+                <span>{p.nombre}</span>
+                <span className="text-sm text-[var(--texto-suave)]">
+                  {ausentes[p.email] === true ? "ausente" : "presente"}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!cerrada && (
+        <div className="tarjeta" style={{ padding: 20 }}>
+          <h2 className="text-lg font-bold">
+            {datos.rol === "coach" ? "2 · ¿Quién fue el más y el menos relevante?" : "¿Quién fue el más y el menos relevante?"}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--texto-suave)]">
+            El más relevante recibe 100, el menos 60 y los demás 80.
+          </p>
+
+          <div className="mt-4 flex flex-col gap-3">
+            {evaluables.map((p) => {
+              const valor = votos[p.email];
+              return (
+                <div key={p.email} className="flex flex-wrap items-center gap-3">
+                  <span className="min-w-52">{p.nombre}</span>
+                  <button
+                    type="button"
+                    className={`btn ${valor === 100 ? "btn-primario" : "btn-suave"}`}
+                    onClick={() => marcar(p.email, 100)}
+                  >
+                    Más relevante
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${valor === 60 ? "btn-primario" : "btn-suave"}`}
+                    onClick={() => marcar(p.email, 60)}
+                  >
+                    Menos relevante
+                  </button>
+                  <span className="text-sm text-[var(--texto-suave)]">{valor ?? "—"}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <button type="button" className="btn btn-primario mt-5" onClick={() => void enviar()} disabled={cargando}>
+            {cargando ? "Guardando…" : listo ? "Guardar cambios" : "Enviar"}
+          </button>
+        </div>
+      )}
+
+      {listo && !cerrada && (
+        <p className="text-sm text-[var(--texto-suave)]">
+          Ya quedó registrado. Si te equivocaste, cambia tu elección y vuelve a guardar antes del cierre.
+        </p>
+      )}
+    </div>
+  );
+}

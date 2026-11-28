@@ -34,6 +34,17 @@ export default async function Administracion() {
       )}
 
       <section className="tarjeta" style={{ padding: 26 }}>
+        <h2 className="text-xl font-bold">Encuesta de relevancia</h2>
+        <p className="mb-4 mt-1 text-[var(--texto-suave)]">
+          Rondas mensuales por Consejo: ligas para alumnos y coach, calificaciones, cierre y
+          exportación.
+        </p>
+        <Link href="/admin/relevancia" className="btn btn-primario">
+          Abrir encuesta de relevancia
+        </Link>
+      </section>
+
+      <section className="tarjeta" style={{ padding: 26 }}>
         <h2 className="text-xl font-bold">Plantillas del agente</h2>
         <p className="mb-4 mt-1 text-[var(--texto-suave)]">
           Documentos que el equipo puede generar con un clic a partir del expediente de un alumno:

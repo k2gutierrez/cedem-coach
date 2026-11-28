@@ -9,6 +9,16 @@ import { tareasDelMes } from "./lib/datos";
 import { cerrarSesion, exigirAdmin, exigirUsuario, iniciarSesion } from "./lib/sesion";
 import { limitar } from "./lib/limites";
 import { generarEmbeddings } from "./lib/embeddings";
+import {
+  calcular,
+  cerrarRonda,
+  consejosDeRonda,
+  crearRonda,
+  faltantesParaCerrar,
+  guardarResultados,
+  respuestasDeConsejo,
+} from "./lib/relevancia";
+import { sincronizarRonda } from "./lib/monday-relevancia";
 
 export type Estado = { error?: string; ok?: string };
 
@@ -660,4 +670,77 @@ export async function eliminarMaterial(formData: FormData): Promise<void> {
   if (!id) return;
   await db.from("material").delete().eq("id", id);
   revalidatePath("/admin");
+}
+
+/* ------------------------------------------------------------------ */
+/* Encuesta de relevancia                                              */
+/* ------------------------------------------------------------------ */
+
+export type EstadoRelevancia = { error?: string; ok?: string };
+
+/** Convierte "2026-11-30T23:59" (hora de la Ciudad de México) a instante real. */
+function fechaCDMX(valor: string): Date | null {
+  if (!valor) return null;
+  const conZona = /Z|[+-]\d{2}:\d{2}$/.test(valor) ? valor : `${valor}:00-06:00`;
+  const d = new Date(conZona);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export async function crearRondaRelevancia(
+  _prev: EstadoRelevancia,
+  formData: FormData
+): Promise<EstadoRelevancia> {
+  try {
+    const usuario = await exigirAdmin();
+    const nombre = String(formData.get("nombre") || "").trim();
+    const periodo = String(formData.get("periodo") || "").trim();
+    const abre = fechaCDMX(String(formData.get("abre") || ""));
+    const cierra = fechaCDMX(String(formData.get("cierra") || ""));
+    const prueba = String(formData.get("prueba") || "") === "1";
+
+    if (!nombre || !periodo) return { error: "Ponle nombre y periodo a la ronda." };
+    if (!abre || !cierra) return { error: "Indica cuándo abre y cuándo cierra." };
+    if (cierra <= abre) return { error: "El cierre tiene que ser posterior a la apertura." };
+
+    const r = await crearRonda({ nombre, periodo, abre, cierra, creadoPor: usuario.id, soloPrueba: prueba });
+    if (!r.ok) return { error: r.error };
+
+    revalidatePath("/admin/relevancia");
+    return { ok: "Ronda creada." };
+  } catch {
+    return { error: "Solo la coordinación puede crear rondas." };
+  }
+}
+
+export async function cerrarRondaRelevancia(formData: FormData): Promise<void> {
+  const usuario = await exigirAdmin().catch(() => null);
+  if (!usuario) return;
+
+  const rondaId = String(formData.get("rondaId") || "");
+  const faltantes = await faltantesParaCerrar(rondaId);
+  if (faltantes.length) return; // el coach debe contestar antes de cerrar
+
+  // Guardar el corte de cada consejo antes de congelar
+  for (const consejo of await consejosDeRonda(rondaId)) {
+    const respuestas = await respuestasDeConsejo(consejo.id);
+    await guardarResultados(rondaId, consejo.id, calcular(consejo, respuestas));
+  }
+
+  await cerrarRonda(rondaId, usuario.id);
+  revalidatePath("/admin/relevancia");
+}
+
+export async function sincronizarRelevancia(formData: FormData): Promise<void> {
+  await exigirAdmin().catch(() => null);
+  const rondaId = String(formData.get("rondaId") || "");
+  if (!rondaId) return;
+
+  for (const consejo of await consejosDeRonda(rondaId)) {
+    const respuestas = await respuestasDeConsejo(consejo.id);
+    await guardarResultados(rondaId, consejo.id, calcular(consejo, respuestas));
+  }
+
+  const r = await sincronizarRonda(rondaId);
+  revalidatePath("/admin/relevancia");
+  console.log("[relevancia] monday:", r.ok ? `${r.creados} creados, ${r.actualizados} actualizados` : r.error);
 }

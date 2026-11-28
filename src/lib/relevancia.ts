@@ -1,0 +1,338 @@
+import fs from "node:fs";
+import path from "node:path";
+import { db } from "./supabase";
+import { createHmac } from "node:crypto";
+
+/* ------------------------------------------------------------------ */
+/* Consejos (definición en datos/consejos-2026-27.json)                */
+/* ------------------------------------------------------------------ */
+
+export type AlumnoConsejo = { nombre: string; email: string };
+export type ConsejoConfig = {
+  n: string;
+  coach: string;
+  coachEmail: string;
+  alumnos: AlumnoConsejo[];
+  prueba?: boolean;
+};
+
+const RUTA_DATOS = path.join(process.cwd(), "datos", "consejos-2026-27.json");
+
+export function consejosConfig(): ConsejoConfig[] {
+  try {
+    const j = JSON.parse(fs.readFileSync(RUTA_DATOS, "utf8")) as { consejos: ConsejoConfig[] };
+    return j.consejos ?? [];
+  } catch {
+    return [];
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+
+const SECRETO =
+  process.env.CALENDARIO_SECRETO || process.env.SUPABASE_SERVICE_ROLE_KEY || "cedem-relevancia";
+
+export function tokenConsejo(id: string): string {
+  return createHmac("sha256", SECRETO).update(`relevancia:${id}`).digest("hex").slice(0, 32);
+}
+
+/* ------------------------------------------------------------------ */
+/* Rondas                                                              */
+/* ------------------------------------------------------------------ */
+
+export type Ronda = {
+  id: string;
+  nombre: string;
+  periodo: string;
+  abre_en: string;
+  cierra_en: string;
+  estado: "abierta" | "cerrada";
+  cerrado_en: string | null;
+};
+
+export type ConsejoRonda = {
+  id: string;
+  ronda_id: string;
+  clave: string;
+  nombre: string;
+  coach_email: string;
+  coach_nombre: string | null;
+  alumnos: AlumnoConsejo[];
+  token: string;
+};
+
+export async function listarRondas(): Promise<Ronda[]> {
+  const { data } = await db
+    .from("rondas")
+    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en")
+    .order("creado_en", { ascending: false });
+  return (data ?? []) as Ronda[];
+}
+
+export async function rondaPorId(id: string): Promise<Ronda | null> {
+  const { data } = await db
+    .from("rondas")
+    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en")
+    .eq("id", id)
+    .maybeSingle();
+  return (data as Ronda) ?? null;
+}
+
+export async function consejosDeRonda(rondaId: string): Promise<ConsejoRonda[]> {
+  const { data } = await db
+    .from("ronda_consejos")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token")
+    .eq("ronda_id", rondaId)
+    .order("clave");
+  return (data ?? []) as ConsejoRonda[];
+}
+
+/** Crea una ronda con todos los consejos del archivo. */
+export async function crearRonda({
+  nombre,
+  periodo,
+  abre,
+  cierra,
+  creadoPor,
+  soloPrueba = false,
+}: {
+  nombre: string;
+  periodo: string;
+  abre: Date;
+  cierra: Date;
+  creadoPor: string;
+  soloPrueba?: boolean;
+}): Promise<{ ok: true; rondaId: string } | { ok: false; error: string }> {
+  const { data: ronda, error } = await db
+    .from("rondas")
+    .insert({
+      nombre,
+      periodo,
+      abre_en: abre.toISOString(),
+      cierra_en: cierra.toISOString(),
+      creado_por: creadoPor,
+    })
+    .select("id")
+    .single();
+
+  if (error || !ronda) return { ok: false, error: error?.message ?? "No se pudo crear la ronda." };
+
+  const configs = consejosConfig().filter((c) => (soloPrueba ? c.prueba : !c.prueba));
+  if (!configs.length) return { ok: false, error: "No hay consejos en el archivo de datos." };
+
+  const filas = configs.map((c, i) => ({
+    ronda_id: ronda.id,
+    clave: `C${i + 1}`,
+    nombre: c.n,
+    coach_email: c.coachEmail.toLowerCase(),
+    coach_nombre: c.coach,
+    alumnos: c.alumnos,
+    token: "",
+  }));
+
+  const { data: insertados, error: err2 } = await db
+    .from("ronda_consejos")
+    .insert(filas.map((f) => ({ ...f, token: `tmp-${crypto.randomUUID()}` })))
+    .select("id");
+
+  if (err2 || !insertados) return { ok: false, error: err2?.message ?? "No se pudieron crear los consejos." };
+
+  // Token firmado con el id real
+  await Promise.all(
+    insertados.map((row, i) =>
+      db.from("ronda_consejos").update({ token: tokenConsejo(row.id) }).eq("id", row.id)
+    )
+  );
+
+  return { ok: true, rondaId: ronda.id };
+}
+
+export function rondaAbierta(ronda: Ronda): boolean {
+  const ahora = Date.now();
+  return (
+    ronda.estado === "abierta" &&
+    new Date(ronda.abre_en).getTime() <= ahora &&
+    new Date(ronda.cierra_en).getTime() >= ahora
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Respuestas                                                          */
+/* ------------------------------------------------------------------ */
+
+export type Respuesta = {
+  id: string;
+  consejo_id: string;
+  evaluador_email: string;
+  rol: "alumno" | "coach";
+  votos: Record<string, number>;
+  asistencia: Record<string, boolean>;
+  actualizado_en: string;
+};
+
+export async function respuestasDeConsejo(consejoId: string): Promise<Respuesta[]> {
+  const { data } = await db
+    .from("relevancia_respuestas")
+    .select("id, consejo_id, evaluador_email, rol, votos, asistencia, actualizado_en")
+    .eq("consejo_id", consejoId);
+  return (data ?? []) as Respuesta[];
+}
+
+export async function guardarRespuesta({
+  rondaId,
+  consejoId,
+  email,
+  rol,
+  votos,
+  asistencia = {},
+}: {
+  rondaId: string;
+  consejoId: string;
+  email: string;
+  rol: "alumno" | "coach";
+  votos: Record<string, number>;
+  asistencia?: Record<string, boolean>;
+}) {
+  const { error } = await db.from("relevancia_respuestas").upsert(
+    {
+      ronda_id: rondaId,
+      consejo_id: consejoId,
+      evaluador_email: email.toLowerCase(),
+      rol,
+      votos,
+      asistencia,
+      actualizado_en: new Date().toISOString(),
+    },
+    { onConflict: "consejo_id,evaluador_email" }
+  );
+  return error ? { ok: false as const, error: error.message } : { ok: true as const };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cálculo                                                             */
+/* ------------------------------------------------------------------ */
+
+export type Resultado = {
+  email: string;
+  nombre: string;
+  promedio: number | null;
+  notaCoach: number | null;
+  final: number | null;
+  ausente: boolean;
+  contesto: boolean;
+};
+
+const redondear = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * Aplica las reglas acordadas:
+ * - Ausente: 60 automático, sin fórmula.
+ * - Quien no contestó cuenta como si diera 80 a todos.
+ * - Final = 60% promedio de compañeros + 40% nota del coach.
+ */
+export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Resultado[] {
+  const alumnos = consejo.alumnos ?? [];
+  const coach = respuestas.find((r) => r.rol === "coach");
+  const asistencia = coach?.asistencia ?? {};
+  const votosCoach = coach?.votos ?? {};
+
+  const alumnosResp = new Map(
+    respuestas.filter((r) => r.rol === "alumno").map((r) => [r.evaluador_email.toLowerCase(), r])
+  );
+
+  const ausente = (email: string) => asistencia[email] === false;
+  const presentes = alumnos.filter((a) => !ausente(a.email));
+
+  return alumnos.map((alumno) => {
+    const email = alumno.email.toLowerCase();
+    const contesto = alumnosResp.has(email);
+
+    if (ausente(email)) {
+      return { email, nombre: alumno.nombre, promedio: null, notaCoach: null, final: 60, ausente: true, contesto };
+    }
+
+    const companeros = presentes.filter((p) => p.email.toLowerCase() !== email);
+    const calificaciones = companeros.map((p) => {
+      const resp = alumnosResp.get(p.email.toLowerCase());
+      if (!resp) return 80; // no contestó: 80 a todos
+      const valor = resp.votos[email];
+      return typeof valor === "number" ? valor : 80;
+    });
+
+    const promedio = calificaciones.length
+      ? redondear(calificaciones.reduce((a, b) => a + b, 0) / calificaciones.length)
+      : 80;
+
+    const nota = votosCoach[email];
+    const notaCoach = typeof nota === "number" ? nota : null;
+    const final = notaCoach === null ? null : redondear(0.6 * promedio + 0.4 * notaCoach);
+
+    return { email, nombre: alumno.nombre, promedio, notaCoach, final, ausente: false, contesto };
+  });
+}
+
+export async function guardarResultados(rondaId: string, consejoId: string, filas: Resultado[]) {
+  const payload = filas
+    .filter((f) => f.final !== null)
+    .map((f) => ({
+      ronda_id: rondaId,
+      consejo_id: consejoId,
+      alumno_email: f.email,
+      nombre: f.nombre,
+      promedio_companeros: f.promedio,
+      nota_coach: f.notaCoach,
+      final: f.final,
+      ausente: f.ausente,
+      actualizado_en: new Date().toISOString(),
+    }));
+
+  if (!payload.length) return;
+  await db.from("relevancia_resultados").upsert(payload, { onConflict: "consejo_id,alumno_email" });
+}
+
+/**
+ * ¿Puede cerrarse la ronda? Solo se exige al coach: quien no contesta cuenta
+ * como si diera 80 a todos, así que no bloquea el cierre.
+ */
+export async function faltantesParaCerrar(
+  rondaId: string
+): Promise<{ consejo: string; faltan: string[] }[]> {
+  const consejos = await consejosDeRonda(rondaId);
+  const salida: { consejo: string; faltan: string[] }[] = [];
+
+  for (const consejo of consejos) {
+    const respuestas = await respuestasDeConsejo(consejo.id);
+    if (!respuestas.some((r) => r.rol === "coach")) {
+      salida.push({ consejo: consejo.nombre, faltan: ["el coach"] });
+    }
+  }
+
+  return salida;
+}
+
+export async function cerrarRonda(rondaId: string, usuarioId: string) {
+  await db
+    .from("rondas")
+    .update({ estado: "cerrada", cerrado_por: usuarioId, cerrado_en: new Date().toISOString() })
+    .eq("id", rondaId);
+}
+
+/** Cuántos alumnos contestaron por consejo (para el panel). */
+export async function avanceRonda(rondaId: string) {
+  const consejos = await consejosDeRonda(rondaId);
+  const salida: { consejo: ConsejoRonda; alumnos: number; contestaron: number; coach: boolean }[] = [];
+
+  for (const consejo of consejos) {
+    const respuestas = await respuestasDeConsejo(consejo.id);
+    salida.push({
+      consejo,
+      alumnos: (consejo.alumnos ?? []).length,
+      contestaron: respuestas.filter((r) => r.rol === "alumno").length,
+      coach: respuestas.some((r) => r.rol === "coach"),
+    });
+  }
+
+  return salida;
+}
