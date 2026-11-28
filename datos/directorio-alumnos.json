@@ -1,0 +1,163 @@
+{
+  "generado": "2026-11-28",
+  "alumnos": [
+    {
+      "nombre_csv": "AVILES DIARTE DANIEL",
+      "email": "daniel@productosaviles.com",
+      "nombre_app": "Daniel Avilés",
+      "coach": "Arquímedes Calvo",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "AVILÉS DIARTE DIEGO",
+      "email": "diego@productosaviles.com",
+      "nombre_app": "Diego Aviles Diarte",
+      "coach": "Dalila Luna Gastélum",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "AVILES DIARTE MARCO FRANCISCO",
+      "email": "marco@productosaviles.com",
+      "nombre_app": null,
+      "coach": null,
+      "en_app": false
+    },
+    {
+      "nombre_csv": "AVILÉS SENES FRANCISCO JAVIER",
+      "email": "yavier.aisf@gmail.com",
+      "nombre_app": "Javier Aviles Senes",
+      "coach": "Carmen María Torrebiarte Benford",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "BELTRAN OJEDA FERNANDO LUISAUL",
+      "email": "innovacion@carnesdonsaul.com",
+      "nombre_app": "Fernando Beltrán",
+      "coach": "Arquímedes Calvo",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "GÓMEZ GONZALEZ ANA JACINTA",
+      "email": "jacintagg@gmail.com",
+      "nombre_app": "Ana Jacinta Gomez",
+      "coach": "Arquímedes Calvo",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "LICONA CAMOU JULIO CÉSAR",
+      "email": "juliolicona@me.com",
+      "nombre_app": "Julio Cesar Licona Camou",
+      "coach": "Miguel Nieto Ramos",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "URUCHURTU BUSTAMENTE GUILLERMO",
+      "email": "guillermo.uruchurtu@grupodp.com.mx",
+      "nombre_app": "Guillermo Uruchurtu Bustamante",
+      "coach": "Miguel Nieto Ramos",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "URUCHURTU TERRAZAS GUILLERMO",
+      "email": "guillermo.uru3@gmail.com",
+      "nombre_app": "Guillermo Uruchurtu Terrazas",
+      "coach": "Dalila Luna Gastélum",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "PALENCIA DE PEREZ GAVILAN CLAUDIA MARIA",
+      "email": "klaupale@gmail.com",
+      "nombre_app": "Claudia María Palencia",
+      "coach": "Carmen María Torrebiarte Benford",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "PÉREZ GAVILÁN PALENCIA SERGIO",
+      "email": "sergio.pegav@gmail.com",
+      "nombre_app": null,
+      "coach": null,
+      "en_app": false
+    },
+    {
+      "nombre_csv": "PÉREZ GAVILÁN PALENCIA SOFÍA",
+      "email": "sofia00pgp@gmail.com",
+      "nombre_app": "Sofia Perez Gavilan Palencia",
+      "coach": "Miguel Nieto Ramos",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "PÉREZ GAVILÁN LORENA",
+      "email": "lorenapg@grupopega.com.mx",
+      "nombre_app": "Lorena Perez Gavilan Aviles",
+      "coach": "Dalila Luna Gastélum",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "FELIX CLOUTHIER HERIBERTO",
+      "email": "betofelixc@hotmail.com",
+      "nombre_app": null,
+      "coach": null,
+      "en_app": false
+    },
+    {
+      "nombre_csv": "OLEA OLEA OCTAVIO DELFINO",
+      "email": "octavio.olea01@gmail.com",
+      "nombre_app": "Octavio Olea",
+      "coach": "Arquímedes Calvo",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "CASTILLO VALENCIA SUSSAN ARLENE",
+      "email": "scastillo@salsascastillo.com",
+      "nombre_app": "Sussan Castillo Valencia",
+      "coach": "Carmen María Torrebiarte Benford",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "SELDNER RODRIGUEZ MARTHA GUADALUPE",
+      "email": "martha.seldner@portoalegre.com.mx",
+      "nombre_app": "Martha Seldner",
+      "coach": "Carmen María Torrebiarte Benford",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "AVALOS GUTIERREZ ALEJANDRO",
+      "email": "alex.avalos.gtz@gmail.com",
+      "nombre_app": "Alejandro Avalos Gutierrez",
+      "coach": "Miguel Nieto Ramos",
+      "en_app": true
+    },
+    {
+      "nombre_csv": "OSORIO DURAN MÓNICA",
+      "email": "mosorio@cedem.com.mx",
+      "nombre_app": null,
+      "coach": null,
+      "en_app": false
+    },
+    {
+      "nombre_csv": "ARANGO PEÑUELA ALEXANDRA",
+      "email": "arango.alexa@gmail.com",
+      "nombre_app": null,
+      "coach": null,
+      "en_app": false
+    }
+  ],
+  "coaches": [
+    {
+      "nombre": "ESQUER AGUIRRE JOSÉ CARLOS",
+      "email": "jcesquer@hotmail.com"
+    },
+    {
+      "nombre": "NIETO RAMOS LEONILO MIGUEL",
+      "email": "miguel.nietoramos@gmail.com"
+    },
+    {
+      "nombre": "TORREBIARTE BENFORD CARMEN MARIA",
+      "email": "carmen.torrebiarte@gmail.com"
+    },
+    {
+      "nombre": "LUNA GASTÉLUM DALILA",
+      "email": "dalilalunag@gmail.com"
+    }
+  ]
+}
