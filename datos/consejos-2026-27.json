@@ -1,0 +1,176 @@
+{
+  "generado": "2026-11-28",
+  "consejos": [
+    {
+      "n": "Consejo 1",
+      "coach": "José Carlos Esquer Aguirre",
+      "coachEmail": "jcesquer@hotmail.com",
+      "gente": [
+        "Marco Francisco Avilés Diarte",
+        "Heriberto Félix Clouthier",
+        "Sergio Pérez Gavilán Palencia",
+        "Mónica Osorio Durán"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Marco Francisco Avilés Diarte",
+          "email": "marco@productosaviles.com"
+        },
+        {
+          "nombre": "Heriberto Félix Clouthier",
+          "email": "betofelixc@hotmail.com"
+        },
+        {
+          "nombre": "Sergio Pérez Gavilán Palencia",
+          "email": "sergio.pegav@gmail.com"
+        },
+        {
+          "nombre": "Mónica Osorio Durán",
+          "email": "mosorio@cedem.com.mx"
+        }
+      ]
+    },
+    {
+      "n": "Consejo 2",
+      "coach": "Miguel Nieto Ramos",
+      "coachEmail": "Miguel.nietoramos@gmail.com",
+      "gente": [
+        "Guillermo Uruchurtu Bustamante",
+        "Sofía Pérez Gavilán Palencia",
+        "Julio César Licona Camou",
+        "Alejandro Avalos Gutiérrez"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Guillermo Uruchurtu Bustamante",
+          "email": "guillermo.uruchurtu@grupodp.com.mx"
+        },
+        {
+          "nombre": "Sofía Pérez Gavilán Palencia",
+          "email": "sofia00pgp@gmail.com"
+        },
+        {
+          "nombre": "Julio César Licona Camou",
+          "email": "juliolicona@me.com"
+        },
+        {
+          "nombre": "Alejandro Avalos Gutiérrez",
+          "email": "alex.avalos.gtz@gmail.com"
+        }
+      ]
+    },
+    {
+      "n": "Consejo 3",
+      "coach": "Carmen María Torrebiarte Benford",
+      "coachEmail": "Carmen.torrebiarte@gmail.com",
+      "gente": [
+        "Francisco Javier Avilés Senés",
+        "Claudia María Palencia Huezo",
+        "Sussan Arlene Castillo Valencia",
+        "Martha Seldner"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Francisco Javier Avilés Senés",
+          "email": "yavier.aisf@gmail.com"
+        },
+        {
+          "nombre": "Claudia María Palencia Huezo",
+          "email": "klaupale@gmail.com"
+        },
+        {
+          "nombre": "Sussan Arlene Castillo Valencia",
+          "email": "scastillo@salsascastillo.com"
+        },
+        {
+          "nombre": "Martha Seldner",
+          "email": "martha.seldner@portoalegre.com.mx"
+        }
+      ]
+    },
+    {
+      "n": "Consejo 4",
+      "coach": "Dalila Luna Gastélum",
+      "coachEmail": "dalilalunag@gmail.com",
+      "gente": [
+        "Guillermo Uruchurtu Terrazas",
+        "Diego Avilés Diarte",
+        "Lorena Pérez Gavilán",
+        "Alexandra Arango"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Guillermo Uruchurtu Terrazas",
+          "email": "guillermo.uru3@gmail.com"
+        },
+        {
+          "nombre": "Diego Avilés Diarte",
+          "email": "diego@productosaviles.com"
+        },
+        {
+          "nombre": "Lorena Pérez Gavilán",
+          "email": "lorenapg@grupopega.com.mx"
+        },
+        {
+          "nombre": "Alexandra Arango",
+          "email": "arango.alexa@gmail.com"
+        }
+      ]
+    },
+    {
+      "n": "Consejo 5",
+      "coach": "Arquímedes Calvo",
+      "coachEmail": "acalvo2203@gmail.com",
+      "gente": [
+        "Daniel Avilés Diarte",
+        "Jacinta Gómez González",
+        "Fernando Beltrán Ojeda",
+        "Octavio Delfino Olea Olea"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Daniel Avilés Diarte",
+          "email": "daniel@productosaviles.com"
+        },
+        {
+          "nombre": "Jacinta Gómez González",
+          "email": "jacintagg@gmail.com"
+        },
+        {
+          "nombre": "Fernando Beltrán Ojeda",
+          "email": "innovacion@carnesdonsaul.com"
+        },
+        {
+          "nombre": "Octavio Delfino Olea Olea",
+          "email": "octavio.olea01@gmail.com"
+        }
+      ]
+    },
+    {
+      "n": "Consejo prueba",
+      "coach": "Lorena Espinoza",
+      "coachEmail": "lespinoza@cedem.com.mx",
+      "gente": [
+        "Galia Gil",
+        "Carlos Gtz",
+        "Mario De La Mora"
+      ],
+      "alumnos": [
+        {
+          "nombre": "Galia Gil",
+          "email": "ggil@cedem.com.mx"
+        },
+        {
+          "nombre": "Carlos Gtz",
+          "email": "cgutierrez@cedem.com.mx"
+        },
+        {
+          "nombre": "Mario De La Mora",
+          "email": "mdelamora@cedem.com.mx"
+        }
+      ],
+      "prueba": true
+    }
+  ],
+  "nota": "Consejos del programa 2026-27 y uno de prueba. Cada Consejo tiene 4 alumnos y su coach; el de prueba tiene 3 y es solo para validar el flujo."
+}
