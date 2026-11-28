@@ -53,7 +53,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const respuestas = await respuestasDeConsejo(consejo.id);
   const coachResp = respuestas.find((r) => r.rol === "coach");
-  const asistencia = coachResp?.asistencia ?? {};
+
+  // El coach puede cambiar la asistencia en el mismo envío: se valida contra
+  // la asistencia nueva, no contra la que estaba guardada.
+  const asistenciaNueva = cuerpo.accion === "votar" && esCoach ? cuerpo.asistencia ?? {} : null;
+  const asistencia = asistenciaNueva ?? coachResp?.asistencia ?? {};
 
   const abierta = rondaAbierta(ronda);
 
@@ -116,6 +120,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       asistenciaFinal[e] = enviada[e] !== false;
     }
   }
+
 
   const guardado = await guardarRespuesta({
     rondaId: ronda.id,
