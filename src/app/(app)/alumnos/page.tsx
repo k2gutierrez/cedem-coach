@@ -1,11 +1,18 @@
 import Link from "next/link";
 import FormularioAlumno from "@/componentes/FormularioAlumno";
-import { alumnosDe, listarCoaches } from "@/lib/datos";
+import { paginaAlumnos, listarCoaches } from "@/lib/datos";
 import { usuarioDePagina } from "@/lib/sesion";
 
-export default async function Alumnos() {
+export const instant = false;
+
+export default async function Alumnos({
+  searchParams,
+}: {
+  searchParams: Promise<{ pagina?: string }>;
+}) {
   const usuario = await usuarioDePagina();
-  const alumnos = await alumnosDe(usuario);
+  const { pagina } = await searchParams;
+  const { alumnos, total, pagina: actual, paginas } = await paginaAlumnos(usuario, Number(pagina) || 1);
   const coaches = usuario.rol === "admin" ? await listarCoaches() : [];
 
   return (
@@ -16,7 +23,9 @@ export default async function Alumnos() {
           <p className="mt-1 text-[var(--texto-suave)]">
             {alumnos.length === 0
               ? "Todavía no hay ninguno."
-              : `${alumnos.length} ${alumnos.length === 1 ? "alumno" : "alumnos"} en acompañamiento.`}
+              : `${total} ${total === 1 ? "alumno" : "alumnos"} en acompañamiento${
+                  paginas > 1 ? ` · página ${actual} de ${paginas}` : ""
+                }.`}
           </p>
         </div>
         <Link href="/subir" className="btn btn-suave">
@@ -47,6 +56,26 @@ export default async function Alumnos() {
             </li>
           ))}
         </ul>
+      )}
+
+      {paginas > 1 && (
+        <nav className="flex items-center justify-between gap-3">
+          <a
+            href={`/alumnos?pagina=${Math.max(1, actual - 1)}`}
+            className={`btn btn-suave ${actual === 1 ? "pointer-events-none opacity-40" : ""}`}
+          >
+            ← Anterior
+          </a>
+          <span className="text-sm text-[var(--texto-suave)]">
+            {actual} de {paginas}
+          </span>
+          <a
+            href={`/alumnos?pagina=${Math.min(paginas, actual + 1)}`}
+            className={`btn btn-suave ${actual === paginas ? "pointer-events-none opacity-40" : ""}`}
+          >
+            Siguiente →
+          </a>
+        </nav>
       )}
     </div>
   );

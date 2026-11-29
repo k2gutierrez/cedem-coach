@@ -319,19 +319,59 @@ export async function cerrarRonda(rondaId: string, usuarioId: string) {
     .eq("id", rondaId);
 }
 
-/** Cuántos alumnos contestaron por consejo (para el panel). */
-export async function avanceRonda(rondaId: string) {
-  const consejos = await consejosDeRonda(rondaId);
-  const salida: { consejo: ConsejoRonda; alumnos: number; contestaron: number; coach: boolean }[] = [];
+export type AvanceConsejo = { consejo: ConsejoRonda; alumnos: number; contestaron: number; coach: boolean };
+
+/**
+ * Avance de todas las rondas en dos consultas (no una por Consejo).
+ * Con 5 Consejos da igual; con 50, la diferencia es de 100 consultas a 2.
+ */
+export async function avanceDeRondas(
+  rondaIds: string[]
+): Promise<Map<string, { avance: AvanceConsejo[]; faltan: { consejo: string; faltan: string[] }[] }>> {
+  const salida = new Map<string, { avance: AvanceConsejo[]; faltan: { consejo: string; faltan: string[] }[] }>();
+  if (!rondaIds.length) return salida;
+
+  const { data: consejosData } = await db
+    .from("ronda_consejos")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token")
+    .in("ronda_id", rondaIds)
+    .order("clave");
+
+  const consejos = (consejosData ?? []) as ConsejoRonda[];
+  const ids = consejos.map((c) => c.id);
+
+  let respuestas: { consejo_id: string; rol: "alumno" | "coach" }[] = [];
+  if (ids.length) {
+    const { data } = await db
+      .from("relevancia_respuestas")
+      .select("consejo_id, rol")
+      .in("consejo_id", ids);
+    respuestas = (data ?? []) as { consejo_id: string; rol: "alumno" | "coach" }[];
+  }
+
+  const porConsejo = new Map<string, { alumnos: number; coach: boolean }>();
+  for (const r of respuestas) {
+    const actual = porConsejo.get(r.consejo_id) ?? { alumnos: 0, coach: false };
+    if (r.rol === "alumno") actual.alumnos += 1;
+    if (r.rol === "coach") actual.coach = true;
+    porConsejo.set(r.consejo_id, actual);
+  }
+
+  for (const rondaId of rondaIds) salida.set(rondaId, { avance: [], faltan: [] });
 
   for (const consejo of consejos) {
-    const respuestas = await respuestasDeConsejo(consejo.id);
-    salida.push({
+    const grupo = salida.get(consejo.ronda_id);
+    if (!grupo) continue;
+
+    const dato = porConsejo.get(consejo.id) ?? { alumnos: 0, coach: false };
+    grupo.avance.push({
       consejo,
       alumnos: (consejo.alumnos ?? []).length,
-      contestaron: respuestas.filter((r) => r.rol === "alumno").length,
-      coach: respuestas.some((r) => r.rol === "coach"),
+      contestaron: dato.alumnos,
+      coach: dato.coach,
     });
+
+    if (!dato.coach) grupo.faltan.push({ consejo: consejo.nombre, faltan: ["el coach"] });
   }
 
   return salida;

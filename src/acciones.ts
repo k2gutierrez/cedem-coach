@@ -9,6 +9,7 @@ import { tareasDelMes } from "./lib/datos";
 import { cerrarSesion, exigirAdmin, exigirUsuario, iniciarSesion } from "./lib/sesion";
 import { limitar } from "./lib/limites";
 import { generarEmbeddings } from "./lib/embeddings";
+import { olvidarIndiceMaterial } from "./lib/material-indice";
 import {
   calcular,
   cerrarRonda,
@@ -298,6 +299,7 @@ export async function subirMaterial(_prev: Estado, formData: FormData): Promise<
       }
     }
 
+    olvidarIndiceMaterial();
     revalidatePath("/admin");
     return {
       ok: previo
@@ -669,6 +671,7 @@ export async function eliminarMaterial(formData: FormData): Promise<void> {
   const id = String(formData.get("id") || "");
   if (!id) return;
   await db.from("material").delete().eq("id", id);
+  olvidarIndiceMaterial();
   revalidatePath("/admin");
 }
 

@@ -6,6 +6,7 @@ import { fragmentosDeTranscripcion } from "@/lib/retrieval";
 import { iaConfigurada, modeloChat, URL_CHAT } from "@/lib/ia";
 import { limitar } from "@/lib/limites";
 import { buscarMaterial } from "@/lib/material";
+import { indiceMaterial } from "@/lib/material-indice";
 
 export const maxDuration = 60;
 
@@ -174,11 +175,7 @@ export async function POST(req: Request) {
     ? db.from("coaches").select("nombre, rol, activo").eq("activo", true).order("nombre")
     : Promise.resolve({ data: null }));
 
-  const { data: materialIndice } = await db
-    .from("material")
-    .select("titulo, tipo")
-    .order("creado_en", { ascending: false })
-    .limit(30);
+  const materialIndice = await indiceMaterial();
 
   const { data: consejos } = await (usuario.rol === "admin"
     ? db

@@ -46,6 +46,34 @@ export async function alumnosDe(u: Usuario, incluirBajas = false): Promise<Alumn
   return (data as Alumno[]) ?? [];
 }
 
+/** Página de alumnos con su total, para no cargar cientos de tarjetas de golpe. */
+export async function paginaAlumnos(
+  u: Usuario,
+  pagina = 1,
+  tamano = 24
+): Promise<{ alumnos: Alumno[]; total: number; pagina: number; paginas: number }> {
+  const desde = (Math.max(1, pagina) - 1) * tamano;
+
+  let consulta = db
+    .from("alumnos")
+    .select(CAMPOS_ALUMNO, { count: "exact" })
+    .eq("activo", true)
+    .order("creado_en", { ascending: false })
+    .range(desde, desde + tamano - 1);
+
+  if (u.rol !== "admin") consulta = consulta.eq("coach_id", u.id);
+
+  const { data, count } = await consulta;
+  const total = count ?? 0;
+
+  return {
+    alumnos: (data as Alumno[]) ?? [],
+    total,
+    pagina: Math.max(1, pagina),
+    paginas: Math.max(1, Math.ceil(total / tamano)),
+  };
+}
+
 export async function alumnoPorId(id: string, u: Usuario): Promise<Alumno | null> {
   const { data } = await db.from("alumnos").select(CAMPOS_ALUMNO).eq("id", id).maybeSingle();
   const alumno = (data as Alumno) ?? null;

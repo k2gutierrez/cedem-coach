@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import FormularioRonda from "@/componentes/FormularioRonda";
-import { avanceRonda, faltantesParaCerrar, listarRondas, rondaAbierta } from "@/lib/relevancia";
+import { avanceDeRondas, listarRondas, rondaAbierta } from "@/lib/relevancia";
 import { cerrarRondaRelevancia, sincronizarRelevancia } from "@/acciones";
 import { usuarioDePagina } from "@/lib/sesion";
 
@@ -11,13 +11,12 @@ export default async function Relevancia() {
   if (usuario.rol !== "admin") redirect("/");
 
   const rondas = await listarRondas();
-  const detalle = await Promise.all(
-    rondas.map(async (r) => ({
-      ronda: r,
-      avance: await avanceRonda(r.id),
-      faltan: await faltantesParaCerrar(r.id),
-    }))
-  );
+  const panel = await avanceDeRondas(rondas.map((r) => r.id));
+  const detalle = rondas.map((r) => ({
+    ronda: r,
+    avance: panel.get(r.id)?.avance ?? [],
+    faltan: panel.get(r.id)?.faltan ?? [],
+  }));
 
   return (
     <div className="flex flex-col gap-8">
