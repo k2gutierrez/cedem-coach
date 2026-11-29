@@ -22,7 +22,7 @@ Cada quien elige un solo "más" y un solo "menos".
 ## Calificación final
 
 ```
-final = 0.6 × promedio de los compañeros + 0.4 × nota del coach
+final = 0.4 × promedio de los compañeros + 0.6 × nota del coach
 ```
 
 ## Casos especiales

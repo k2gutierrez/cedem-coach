@@ -133,7 +133,7 @@ vinetas([
 ]);
 
 escribir("Cómo se calcula la final", { size: 10.5, font: negrita });
-escribir("final = 60% promedio de los compañeros + 40% nota del coach");
+escribir("final = 40% promedio de los compañeros + 60% nota del coach");
 
 escribir("Los dos casos especiales", { size: 10.5, font: negrita });
 vinetas([

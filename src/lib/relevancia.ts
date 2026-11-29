@@ -230,7 +230,7 @@ const redondear = (n: number) => Math.round(n * 10) / 10;
  * Aplica las reglas acordadas:
  * - Ausente: 60 automático, sin fórmula.
  * - Quien no contestó cuenta como si diera 80 a todos.
- * - Final = 60% promedio de compañeros + 40% nota del coach.
+ * - Final = 40% promedio de compañeros + 60% nota del coach.
  */
 export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Resultado[] {
   const alumnos = consejo.alumnos ?? [];
@@ -267,7 +267,7 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
 
     const nota = votosCoach[email];
     const notaCoach = typeof nota === "number" ? nota : null;
-    const final = notaCoach === null ? null : redondear(0.6 * promedio + 0.4 * notaCoach);
+    const final = notaCoach === null ? null : redondear(0.4 * promedio + 0.6 * notaCoach);
 
     return { email, nombre: alumno.nombre, promedio, notaCoach, final, ausente: false, contesto };
   });
