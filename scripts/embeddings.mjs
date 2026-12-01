@@ -27,10 +27,12 @@ const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
 
 const MAX = 6000;
 
+const CLAVE = process.env.OPENAI_API_KEY || env.OPENAI_API_KEY;
+
 async function embed(textos) {
   const r = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
-    headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${CLAVE}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "text-embedding-3-small",
       input: textos.map((t) => (t || "").slice(0, MAX) || "sin texto"),
