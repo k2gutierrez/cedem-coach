@@ -81,7 +81,11 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
     }
   };
 
-  const presentes = (datos?.participantes ?? []).filter((p) => p.presente);
+  // Para el coach manda el pase de lista que está marcando ahora mismo;
+  // para el alumno, la asistencia que registró el coach.
+  const presentes = (datos?.participantes ?? []).filter((p) =>
+    datos?.rol === "coach" ? ausentes[p.email] !== true : p.presente
+  );
   const evaluables =
     datos?.rol === "coach"
       ? presentes
@@ -155,7 +159,17 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
                 <input
                   type="checkbox"
                   checked={ausentes[p.email] !== true}
-                  onChange={(e) => setAusentes((prev) => ({ ...prev, [p.email]: !e.target.checked }))}
+                  onChange={(e) => {
+                    const ausente = !e.target.checked;
+                    setAusentes((prev) => ({ ...prev, [p.email]: ausente }));
+                    if (ausente) {
+                      setVotos((prev) => {
+                        const copia = { ...prev };
+                        delete copia[p.email];
+                        return copia;
+                      });
+                    }
+                  }}
                 />
                 <span>{p.nombre}</span>
                 <span className="text-sm text-[var(--texto-suave)]">

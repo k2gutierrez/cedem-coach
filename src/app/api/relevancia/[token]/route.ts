@@ -85,8 +85,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
   }
 
-  const votos = cuerpo.votos ?? {};
+  const votos = { ...(cuerpo.votos ?? {}) };
   const presente = (e: string) => asistencia[e] !== false;
+
+  // Si el coach marca a alguien como ausente, su calificación sobra: se ignora.
+  if (esCoach) {
+    for (const clave of Object.keys(votos)) if (!presente(clave)) delete votos[clave];
+  }
   const evaluables = esCoach
     ? alumnos.map((a) => a.email.toLowerCase()).filter(presente)
     : alumnos
