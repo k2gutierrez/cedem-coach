@@ -62,10 +62,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const abierta = consejoAbierto(ronda, consejo);
 
+  // Los alumnos solo pueden contestar cuando el coach ya pasó lista: de lo
+  // contrario calificarían a alguien que no asistió.
+  const faltaLista = !esCoach && !coachResp;
+
   if (cuerpo.accion !== "votar") {
     return NextResponse.json({
       ok: true,
-      abierta,
+      abierta: abierta && !faltaLista,
+      faltaLista,
       ronda: { nombre: ronda.nombre, periodo: ronda.periodo, cierra: ronda.cierra_en, estado: consejo.cerrada_en ? "cerrada" : ronda.estado },
       consejo: { nombre: consejo.nombre, coach: consejo.coach_nombre },
       rol: esCoach ? "coach" : "alumno",
@@ -83,6 +88,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   if (!abierta) {
     return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
+  }
+
+  if (faltaLista) {
+    return NextResponse.json(
+      { error: "Todavía no puedes contestar: tu coach debe pasar lista primero. Intenta más tarde." },
+      { status: 409 }
+    );
   }
 
   const votos = { ...(cuerpo.votos ?? {}) };

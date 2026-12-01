@@ -13,6 +13,7 @@ type Cargado = {
   email: string;
   participantes: Participante[];
   coachContesto: boolean;
+  faltaLista?: boolean;
   miVoto: Record<string, number> | null;
   miAsistencia: Record<string, boolean> | null;
 };
@@ -125,6 +126,7 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
   }
 
   const cerrada = !datos.abierta || datos.ronda.estado === "cerrada";
+  const faltaLista = Boolean(datos.faltaLista) && datos.rol === "alumno";
 
   return (
     <div className="flex flex-col gap-5">
@@ -142,7 +144,9 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
         </p>
         {cerrada && (
           <p className="mt-2 font-semibold" style={{ color: "#a32217" }}>
-            La encuesta está cerrada. Gracias por participar.
+            {faltaLista
+              ? "Tu coach todavía no ha pasado lista. En cuanto lo haga podrás contestar."
+              : "La encuesta está cerrada. Gracias por participar."}
           </p>
         )}
       </div>
