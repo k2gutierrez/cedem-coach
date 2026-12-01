@@ -758,17 +758,4 @@ export async function cerrarConsejoRelevancia(formData: FormData): Promise<void>
   revalidatePath("/admin/relevancia");
 }
 
-export async function sincronizarRelevancia(formData: FormData): Promise<void> {
-  await exigirAdmin().catch(() => null);
-  const rondaId = String(formData.get("rondaId") || "");
-  if (!rondaId) return;
 
-  for (const consejo of await consejosDeRonda(rondaId)) {
-    const respuestas = await respuestasDeConsejo(consejo.id);
-    await guardarResultados(rondaId, consejo.id, calcular(consejo, respuestas));
-  }
-
-  const r = await sincronizarRonda(rondaId);
-  revalidatePath("/admin/relevancia");
-  console.log("[relevancia] monday:", r.ok ? `${r.creados} creados, ${r.actualizados} actualizados` : r.error);
-}

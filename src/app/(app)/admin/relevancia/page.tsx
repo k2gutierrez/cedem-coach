@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import FormularioRonda from "@/componentes/FormularioRonda";
 import { avanceDeRondas, consejoAbierto, listarRondas, rondaAbierta } from "@/lib/relevancia";
-import { cerrarConsejoRelevancia, sincronizarRelevancia } from "@/acciones";
+import { cerrarConsejoRelevancia } from "@/acciones";
+import AccionesRelevancia from "@/componentes/AccionesRelevancia";
 import { usuarioDePagina } from "@/lib/sesion";
 
 export const instant = false;
@@ -106,18 +107,7 @@ export default async function Relevancia() {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
-              <a href={`/api/relevancia/excel?ronda=${ronda.id}`} className="btn btn-suave">
-                ↓ Concentrado (todos los Consejos)
-              </a>
-              <a href={`/api/relevancia/excel?ronda=${ronda.id}&modo=detalle`} className="btn btn-suave">
-                ↓ Detalle por Consejo
-              </a>
-              <form action={sincronizarRelevancia}>
-                <input type="hidden" name="rondaId" value={ronda.id} />
-                <button type="submit" className="btn btn-suave">
-                  Enviar a monday
-                </button>
-              </form>
+              <AccionesRelevancia rondaId={ronda.id} periodo={ronda.periodo} />
 
             </div>
           </section>
