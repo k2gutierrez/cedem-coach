@@ -27,7 +27,14 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const rondaId = url.searchParams.get("ronda") || "";
-  const detalle = url.searchParams.get("modo") === "detalle";
+  const modo = url.searchParams.get("modo") || "concentrado";
+  const detalle = modo === "detalle";
+  const ligas = modo === "ligas";
+
+  // Dominio público real de la app, para armar las ligas completas.
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || url.host;
+  const protocolo = req.headers.get("x-forwarded-proto") || url.protocol.replace(":", "") || "https";
+  const base = `${protocolo}://${host}`;
 
   const ronda = await rondaPorId(rondaId);
   if (!ronda) return NextResponse.json({ error: "Esa ronda no existe." }, { status: 404 });
@@ -37,6 +44,78 @@ export async function GET(req: Request) {
   libro.created = new Date();
 
   const consejos = await consejosDeRonda(ronda.id);
+
+  if (ligas) {
+    const hojaGuia = libro.addWorksheet("Cómo usar");
+    hojaGuia.columns = [{ key: "texto", width: 110 }];
+    hojaGuia.addRow([`Ligas de la Evaluación de Relevancia · ${ronda.nombre}`]);
+    hojaGuia.getRow(1).font = { bold: true, size: 14 };
+    hojaGuia.addRow([]);
+    for (const linea of [
+      "Cada Consejo tiene una liga de alumno y una de coach. Las de este archivo son las de esta ronda; cuando se cree la del mes siguiente, serán nuevas.",
+      "Coaches: abre la hoja Coaches, cada renglón trae el correo del coach y su liga. El coach entra con ese correo.",
+      "Alumnos: abre la hoja Alumnos. La liga es la misma para los cuatro alumnos de un Consejo; cada uno entra escribiendo su propio correo.",
+      "Si un alumno entra con un correo que no está en ese Consejo, el sistema lo rechaza: así nadie contesta en el Consejo equivocado.",
+      "Orden para usar: 1) el coach abre su liga y guarda la asistencia; 2) después los alumnos contestan; 3) el coach vuelve a calificar; 4) coordinación cierra el Consejo.",
+    ]) {
+      hojaGuia.addRow([linea]);
+    }
+
+    const hojaCoaches = libro.addWorksheet("Coaches");
+    hojaCoaches.columns = [
+      { header: "Periodo", key: "periodo", width: 22 },
+      { header: "Consejo", key: "consejo", width: 22 },
+      { header: "Coach", key: "coach", width: 30 },
+      { header: "Correo del coach", key: "correo", width: 34 },
+      { header: "Liga del coach", key: "liga", width: 78 },
+    ];
+    hojaCoaches.getRow(1).font = { bold: true };
+
+    const hojaAlumnos = libro.addWorksheet("Alumnos");
+    hojaAlumnos.columns = [
+      { header: "Periodo", key: "periodo", width: 22 },
+      { header: "Consejo", key: "consejo", width: 22 },
+      { header: "Coach", key: "coach", width: 30 },
+      { header: "Alumno", key: "alumno", width: 32 },
+      { header: "Correo del alumno", key: "correo", width: 36 },
+      { header: "Liga del alumno", key: "liga", width: 78 },
+    ];
+    hojaAlumnos.getRow(1).font = { bold: true };
+
+    for (const consejo of consejos) {
+      const ligaCoach = `${base}/relevancia/coach/${consejo.token}`;
+      const filaCoach = hojaCoaches.addRow({
+        periodo: ronda.nombre,
+        consejo: consejo.nombre,
+        coach: consejo.coach_nombre ?? "",
+        correo: consejo.coach_email,
+        liga: { text: ligaCoach, hyperlink: ligaCoach },
+      });
+      filaCoach.getCell("liga").font = { color: { argb: "FF0E63A6" }, underline: true };
+
+      for (const alumno of consejo.alumnos ?? []) {
+        const ligaAlumno = `${base}/relevancia/${consejo.token}`;
+        const fila = hojaAlumnos.addRow({
+          periodo: ronda.nombre,
+          consejo: consejo.nombre,
+          coach: consejo.coach_nombre ?? "",
+          alumno: alumno.nombre,
+          correo: alumno.email,
+          liga: { text: ligaAlumno, hyperlink: ligaAlumno },
+        });
+        fila.getCell("liga").font = { color: { argb: "FF0E63A6" }, underline: true };
+      }
+    }
+
+    const bufferLigas = await libro.xlsx.writeBuffer();
+    return new NextResponse(bufferLigas as ArrayBuffer, {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="ligas-${ronda.periodo}.xlsx"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
 
   if (detalle) {
     const usados = new Set<string>();
@@ -49,7 +128,7 @@ export async function GET(req: Request) {
       const hojaVotos = libro.addWorksheet(hoja(consejo.nombre, usados));
 
       hojaVotos.addRow([consejo.nombre]);
-      hojaVotos.addRow([`Coach: ${consejo.coach_nombre ?? ""}`, "", `Periodo: ${ronda.periodo}`]);
+      hojaVotos.addRow([`Coach: ${consejo.coach_nombre ?? ""}`, "", `Periodo: ${ronda.nombre}`]);
       hojaVotos.addRow([]);
 
       const encabezado = ["Quien califica", ...alumnos.map((a) => a.nombre), "¿Contestó?"];

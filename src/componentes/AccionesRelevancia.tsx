@@ -44,16 +44,22 @@ export default function AccionesRelevancia({
     }
   }
 
-  async function descargar(modo: "concentrado" | "detalle") {
+  async function descargar(modo: "concentrado" | "detalle" | "ligas") {
     setBajando(modo);
     const id = toast.loading(
-      modo === "detalle" ? "Armando el detalle por Consejo…" : "Armando el concentrado…"
+      modo === "detalle"
+        ? "Armando el detalle por Consejo…"
+        : modo === "ligas"
+          ? "Armando el archivo de ligas…"
+          : "Armando el concentrado…"
     );
     try {
       const url =
         modo === "detalle"
           ? `/api/relevancia/excel?ronda=${rondaId}&modo=detalle`
-          : `/api/relevancia/excel?ronda=${rondaId}`;
+          : modo === "ligas"
+            ? `/api/relevancia/excel?ronda=${rondaId}&modo=ligas`
+            : `/api/relevancia/excel?ronda=${rondaId}`;
 
       const r = await fetch(url);
       if (!r.ok) {
@@ -74,7 +80,9 @@ export default function AccionesRelevancia({
       toast.success(
         modo === "detalle"
           ? "Excel descargado: una pestaña por Consejo."
-          : "Concentrado descargado.",
+          : modo === "ligas"
+            ? "Ligas descargadas: una hoja por coach y otra por alumno."
+            : "Concentrado descargado.",
         { id, duration: 5000 }
       );
     } catch {
@@ -86,6 +94,14 @@ export default function AccionesRelevancia({
 
   return (
     <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        className="btn btn-suave"
+        onClick={() => void descargar("ligas")}
+        disabled={bajando !== null}
+      >
+        {bajando === "ligas" ? "Generando…" : "↓ Ligas por Consejo"}
+      </button>
       <button
         type="button"
         className="btn btn-suave"
