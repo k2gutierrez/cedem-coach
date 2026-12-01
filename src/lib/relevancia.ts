@@ -409,20 +409,21 @@ export async function avanceDeRondas(
   const consejos = (consejosData ?? []) as ConsejoRonda[];
   const ids = consejos.map((c) => c.id);
 
-  let respuestas: { consejo_id: string; rol: "alumno" | "coach" }[] = [];
+  let respuestas: { consejo_id: string; rol: "alumno" | "coach"; votos: Record<string, number> }[] = [];
   if (ids.length) {
     const { data } = await db
       .from("relevancia_respuestas")
-      .select("consejo_id, rol")
+      .select("consejo_id, rol, votos")
       .in("consejo_id", ids);
-    respuestas = (data ?? []) as { consejo_id: string; rol: "alumno" | "coach" }[];
+    respuestas = (data ?? []) as { consejo_id: string; rol: "alumno" | "coach"; votos: Record<string, number> }[];
   }
 
   const porConsejo = new Map<string, { alumnos: number; coach: boolean }>();
   for (const r of respuestas) {
     const actual = porConsejo.get(r.consejo_id) ?? { alumnos: 0, coach: false };
     if (r.rol === "alumno") actual.alumnos += 1;
-    if (r.rol === "coach") actual.coach = true;
+    // El coach "contestó" cuando ya calificó, no solo cuando pasó lista.
+    if (r.rol === "coach" && Object.keys(r.votos ?? {}).length > 0) actual.coach = true;
     porConsejo.set(r.consejo_id, actual);
   }
 

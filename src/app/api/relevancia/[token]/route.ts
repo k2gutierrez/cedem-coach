@@ -175,6 +175,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     );
   }
 
+  // Si el coach no marcó a alguien, ese alguien va con 80 (el "resto").
+  if (esCoach && Object.keys(votos).length > 0) {
+    for (const e of evaluables) if (typeof votos[e] !== "number") votos[e] = 80;
+  }
+
   // El coach además marca la asistencia de todos.
   const asistenciaFinal = coachResp?.asistencia ?? {};
 

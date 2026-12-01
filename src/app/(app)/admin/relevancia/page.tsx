@@ -3,6 +3,7 @@ import FormularioRonda from "@/componentes/FormularioRonda";
 import { avanceDeRondas, consejoAbierto, listarRondas, rondaAbierta } from "@/lib/relevancia";
 import { cerrarConsejoRelevancia } from "@/acciones";
 import AccionesRelevancia from "@/componentes/AccionesRelevancia";
+import BotonActualizar from "@/componentes/BotonActualizar";
 import { usuarioDePagina } from "@/lib/sesion";
 
 export const instant = false;
@@ -89,9 +90,9 @@ export default async function Relevancia() {
                           type="submit"
                           className="btn btn-suave"
                           disabled={!coach}
-                          title={coach ? "Cerrar este Consejo" : "Falta que conteste el coach"}
+                          title={coach ? "Cerrar este Consejo" : "Todavía no califica el coach"}
                         >
-                          {coach ? "Cerrar Consejo" : "Falta el coach"}
+                          {coach ? "Cerrar Consejo" : "Falta que califique el coach"}
                         </button>
                       </form>
                     )}
@@ -108,6 +109,7 @@ export default async function Relevancia() {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <AccionesRelevancia rondaId={ronda.id} periodo={ronda.periodo} />
+              <BotonActualizar />
 
             </div>
           </section>

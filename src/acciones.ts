@@ -749,7 +749,8 @@ export async function cerrarConsejoRelevancia(formData: FormData): Promise<void>
   if (!consejo || consejo.cerrada_en) return;
 
   const respuestas = await respuestasDeConsejo(consejoId);
-  if (!respuestas.some((r) => r.rol === "coach")) return; // falta el coach
+  const coach = respuestas.find((r) => r.rol === "coach");
+  if (!coach || Object.keys(coach.votos ?? {}).length === 0) return; // falta que califique
 
   await guardarResultados(rondaId, consejoId, calcular(consejo, respuestas));
   await cerrarConsejo(consejoId, usuario.id);
