@@ -151,8 +151,10 @@ pasos([
   "Para lanzarla con todos los Consejos, deja desmarcada la casilla del Consejo de prueba.",
   "Al crearla, cada Consejo aparece con dos ligas: liga alumno y liga coach. Esas son las que se comparten.",
   "Mientras esté abierta, el panel muestra quién contestó: alumnos y coach por Consejo.",
-  "Solo se puede cerrar cuando todos los coaches contestaron. Al cerrar, las calificaciones se congelan: no se reabre.",
-  "Después del cierre: Exportar Excel para la escuela y Enviar a monday para el tablero.",
+  "Cada Consejo se cierra con su propio botón, cuando su coach ya contestó. Al cerrar, sus calificaciones se congelan: no se reabre.",
+  "Cuando todos los Consejos están cerrados, la ronda queda cerrada sola.",
+  "Después hay dos Excel: el concentrado de todos los Consejos y el detalle por Consejo, para auditar. Y el envío a monday.",
+  "La asistencia se guarda una sola vez; después ya no se puede cambiar.",
 ]);
 
 seccion("3 · Cómo contestan los alumnos");
