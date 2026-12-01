@@ -153,7 +153,8 @@
       "gente": [
         "Galia Gil",
         "Carlos Gtz",
-        "Mario De La Mora"
+        "Mario De La Mora",
+        "Laura Niebla"
       ],
       "alumnos": [
         {
@@ -167,6 +168,10 @@
         {
           "nombre": "Mario De La Mora",
           "email": "mdelamora@cedem.com.mx"
+        },
+        {
+          "nombre": "Laura Niebla",
+          "email": "lniebla@cedem.com.mx"
         }
       ],
       "prueba": true
