@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Guía operativa de la encuesta de relevancia.  node scripts/guia-relevancia.mjs */
+/** Guía operativa de la Evaluación de Relevancia.  node scripts/guia-relevancia.mjs */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,7 +34,7 @@ const sinRaros = (t) =>
   String(t).replace(/[≈]/g, "~").replace(/[\u2013\u2014]/g, "-").replace(/[\u201C\u201D]/g, '"').replace(/[^\x00-\xFF•]/g, "");
 
 function pie() {
-  pagina.drawText("Encuesta de relevancia · reglas y prueba · MIEEF Coach · CEDEM", { x: MARGEN, y: 28, size: 7.8, font: normal, color: GRIS });
+  pagina.drawText("Evaluación de Relevancia · reglas y prueba · MIEEF Coach · CEDEM", { x: MARGEN, y: 28, size: 7.8, font: normal, color: GRIS });
   pagina.drawText(String(numero), { x: ANCHO - MARGEN - 8, y: 28, size: 9, font: negrita, color: GRIS });
 }
 
@@ -108,12 +108,12 @@ pagina.drawRectangle({ x: MARGEN - 10, y: ALTO - 92, width: 150, height: (130 * 
 pagina.drawImage(logo, { x: MARGEN, y: ALTO - 86, width: 130, height: (130 * 177) / 400 });
 
 y = ALTO - 186;
-escribir("Encuesta de relevancia", { size: 22, font: negrita, color: AZUL });
+escribir("Evaluación de Relevancia", { size: 22, font: negrita, color: AZUL });
 escribir("Reglas y prueba con el Consejo de prueba", { size: 11, color: GRIS });
 salto(10);
 
 escribir(
-  "Este documento tiene dos partes: cómo funciona la encuesta (las reglas) y cómo hacer la prueba completa antes de lanzarla con los Consejos reales la próxima semana."
+  "Este documento tiene dos partes: cómo funciona la evaluación (las reglas) y cómo hacer la prueba completa antes de lanzarla con los Consejos reales la próxima semana."
 );
 
 seccion("1 · Las reglas");
@@ -139,13 +139,13 @@ escribir("Los dos casos especiales", { size: 10.5, font: negrita });
 vinetas([
   "No contestó: cuenta como si diera 80 a todos. Baja el promedio de sus compañeros, pero no afecta su propia calificación.",
   "No asistió: 60 automático, sin fórmula, y para sus compañeros cuenta como si diera 80 a todos.",
-  "Quien no asistió no puede contestar la encuesta, aunque abra la liga con su correo.",
+  "Quien no asistió no puede contestar la evaluación, aunque abra la liga con su correo.",
 ]);
-nota("No contestar la encuesta no es lo mismo que faltar al Consejo. Solo faltar resta de forma automática.");
+nota("No contestar la evaluación no es lo mismo que faltar al Consejo. Solo faltar resta de forma automática.");
 
-seccion("2 · Cómo arma la encuesta el administrador");
+seccion("2 · Cómo arma la evaluación el administrador");
 pasos([
-  "Entra a Administración → Encuesta de relevancia.",
+  "Entra a Administración → Evaluación de Relevancia.",
   "Pulsa Nueva ronda y elige el periodo en la lista (Noviembre 26, Dic. 26 y Ene. 27, y así hasta Agosto 27).",
   "Cada periodo se puede usar una sola vez; los ya usados aparecen deshabilitados.",
   "Para lanzarla con todos los Consejos, deja desmarcada la casilla del Consejo de prueba.",
@@ -161,7 +161,7 @@ pasos([
   "Escriben el correo con el que están registrados para el máster. Si no es de ese Consejo, el sistema los rechaza.",
   "Ven la lista de sus compañeros presentes (sin ellos mismos).",
   "Eligen quién fue el más relevante (100) y quién el menos relevante (60). Los demás quedan en 80.",
-  "Envían. Mientras la encuesta esté abierta pueden corregir su respuesta.",
+  "Envían. Mientras la evaluación esté abierta pueden corregir su respuesta.",
 ]);
 nota("La liga es única por Consejo: quien tenga la liga de otro Consejo no puede votar en él, porque su correo no aparece en esa lista.");
 
@@ -171,7 +171,7 @@ pasos([
   "Escribe su correo de coach; el sistema verifica que sea el de ese Consejo.",
   "Primero marca el pase de lista: quién asistió y quién no. El ausente queda con 60 automático y no puede contestar.",
   "Después califica a los presentes: 100 al más relevante, 60 al menos, y el resto 80.",
-  "Envía. Puede corregir mientras la encuesta esté abierta.",
+  "Envía. Puede corregir mientras la evaluación esté abierta.",
 ]);
 
 seccion("5 · La prueba de esta semana");

@@ -18,7 +18,7 @@ type Cargado = {
   miAsistencia: Record<string, boolean> | null;
 };
 
-export default function EncuestaRelevancia({ token, coach = false }: { token: string; coach?: boolean }) {
+export default function EvaluacionRelevancia({ token, coach = false }: { token: string; coach?: boolean }) {
   const [email, setEmail] = useState("");
   const [cargando, setCargando] = useState(false);
   const [datos, setDatos] = useState<Cargado | null>(null);
@@ -90,7 +90,7 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
       if (!ok) return toast.error(String(d.error || "No se pudo guardar."), { duration: 9000 });
 
       setListo(true);
-      toast.success("Guardado. Puedes corregirlo mientras la encuesta esté abierta.");
+      toast.success("Guardado. Puedes corregirlo mientras la evaluación esté abierta.");
     } catch {
       toast.error("Se cortó la conexión. Intenta de nuevo.");
     } finally {
@@ -159,7 +159,7 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
         </p>
         {cerrada && (
           <p className="mt-2 font-semibold" style={{ color: "#a32217" }}>
-            La encuesta está cerrada. Gracias por participar.
+            La evaluación está cerrada. Gracias por participar.
           </p>
         )}
       </div>

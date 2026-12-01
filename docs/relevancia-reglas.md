@@ -1,4 +1,4 @@
-# Encuesta de relevancia · reglas acordadas
+# Evaluación de Relevancia · reglas acordadas
 
 Documento de referencia. Si alguien pregunta por qué un alumno sacó cierta
 calificación, la respuesta está aquí.
@@ -27,13 +27,13 @@ final = 0.4 × promedio de los compañeros + 0.6 × nota del coach
 
 ## Casos especiales
 
-**Quien no contesta** —asistió y no llenó la encuesta— cuenta como si hubiera
+**Quien no contesta** —asistió y no llenó la evaluación— cuenta como si hubiera
 dado **80 a todos**. Eso baja el promedio de sus compañeros, pero **no afecta su
 propia calificación**: si los demás le pusieron 100, conserva 100.
 
 **Quien no asiste al Consejo** (lo marca el coach en el pase de lista):
 - Tiene **60 automático**, sin fórmula, sin importar cómo lo calificaron.
-- **No puede contestar la encuesta**, aunque abra la liga con su correo: la app
+- **No puede contestar la evaluación**, aunque abra la liga con su correo: la app
   le dice que no asistió.
 - Para sus compañeros cuenta como si hubiera dado **80 a todos**, igual que
   quien no contesta.

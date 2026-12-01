@@ -22,7 +22,7 @@ export default async function Relevancia() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight">Encuesta de relevancia</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Evaluación de Relevancia</h1>
         <p className="mt-1 text-[var(--texto-suave)]">
           Cada ronda evalúa un mes. Se abren las ligas por Consejo, contestan alumnos y coach, y al
           cerrar se congelan las calificaciones.

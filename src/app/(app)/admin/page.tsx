@@ -34,13 +34,13 @@ export default async function Administracion() {
       )}
 
       <section className="tarjeta" style={{ padding: 26 }}>
-        <h2 className="text-xl font-bold">Encuesta de relevancia</h2>
+        <h2 className="text-xl font-bold">Evaluación de Relevancia</h2>
         <p className="mb-4 mt-1 text-[var(--texto-suave)]">
           Rondas mensuales por Consejo: ligas para alumnos y coach, calificaciones, cierre y
           exportación.
         </p>
         <Link href="/admin/relevancia" className="btn btn-primario">
-          Abrir encuesta de relevancia
+          Abrir Evaluación de Relevancia
         </Link>
       </section>
 

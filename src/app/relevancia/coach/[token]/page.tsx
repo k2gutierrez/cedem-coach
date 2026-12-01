@@ -1,4 +1,4 @@
-import EncuestaRelevancia from "@/componentes/EncuestaRelevancia";
+import EvaluacionRelevancia from "@/componentes/EvaluacionRelevancia";
 
 export const instant = false;
 
@@ -9,7 +9,7 @@ export default async function PaginaRelevanciaCoach({ params }: { params: Promis
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-5 py-10">
       <header>
         <p className="text-sm font-semibold uppercase tracking-wider" style={{ color: "#0e63a6" }}>
-          CEDEM · Encuesta de relevancia · coach
+          CEDEM · Evaluación de Relevancia · coach
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight">Evalúa a tus alumnos</h1>
         <p className="mt-2 text-[var(--texto-suave)]">
@@ -17,7 +17,7 @@ export default async function PaginaRelevanciaCoach({ params }: { params: Promis
         </p>
       </header>
 
-      <EncuestaRelevancia token={token} coach />
+      <EvaluacionRelevancia token={token} coach />
     </main>
   );
 }

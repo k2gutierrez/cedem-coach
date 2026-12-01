@@ -1,4 +1,4 @@
-import EncuestaRelevancia from "@/componentes/EncuestaRelevancia";
+import EvaluacionRelevancia from "@/componentes/EvaluacionRelevancia";
 
 export const instant = false;
 
@@ -9,7 +9,7 @@ export default async function PaginaRelevancia({ params }: { params: Promise<{ t
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-6 px-5 py-10">
       <header>
         <p className="text-sm font-semibold uppercase tracking-wider" style={{ color: "#0e63a6" }}>
-          CEDEM · Encuesta de relevancia
+          CEDEM · Evaluación de Relevancia
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight">Evalúa a tu Consejo</h1>
         <p className="mt-2 text-[var(--texto-suave)]">
@@ -18,7 +18,7 @@ export default async function PaginaRelevancia({ params }: { params: Promise<{ t
         </p>
       </header>
 
-      <EncuestaRelevancia token={token} />
+      <EvaluacionRelevancia token={token} />
     </main>
   );
 }

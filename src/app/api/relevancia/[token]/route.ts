@@ -73,7 +73,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       return NextResponse.json({ error: "Solo el coach puede registrar la asistencia." }, { status: 403 });
     }
     if (!abierta) {
-      return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
+      return NextResponse.json({ error: "La evaluación está cerrada." }, { status: 409 });
     }
 
     const enviada = cuerpo.asistencia ?? {};
@@ -89,7 +89,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (cuerpo.accion !== "votar") {
     if (ausente) {
       return NextResponse.json(
-        { error: "No asististe a este Consejo, por eso no puedes contestar la encuesta." },
+        { error: "No asististe a este Consejo, por eso no puedes contestar la evaluación." },
         { status: 403 }
       );
     }
@@ -120,12 +120,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   }
 
   if (!abierta) {
-    return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
+    return NextResponse.json({ error: "La evaluación está cerrada." }, { status: 409 });
   }
 
   if (ausente) {
     return NextResponse.json(
-      { error: "No asististe a este Consejo, por eso no puedes contestar la encuesta." },
+      { error: "No asististe a este Consejo, por eso no puedes contestar la evaluación." },
       { status: 403 }
     );
   }

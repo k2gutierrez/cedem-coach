@@ -677,7 +677,7 @@ export async function eliminarMaterial(formData: FormData): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Encuesta de relevancia                                              */
+/* Evaluación de Relevancia                                           */
 /* ------------------------------------------------------------------ */
 
 export type EstadoRelevancia = { error?: string; ok?: string };
