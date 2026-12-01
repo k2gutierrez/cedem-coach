@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
+import { guardarAsistencia } from "@/lib/relevancia";
 import { usuarioActual } from "@/lib/sesion";
 import {
   calcular,
@@ -15,7 +16,7 @@ import {
 async function cargar(token: string): Promise<{ consejo: ConsejoRonda; ronda: Ronda } | null> {
   const { data: consejo } = await db
     .from("ronda_consejos")
-    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en, asistencia_en")
     .eq("token", token)
     .maybeSingle();
 
@@ -32,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const { consejo, ronda } = cargado;
   const cuerpo = (await req.json().catch(() => ({}))) as {
-    accion?: "cargar" | "votar";
+    accion?: "cargar" | "votar" | "asistencia";
     email?: string;
     votos?: Record<string, number>;
     asistencia?: Record<string, boolean>;
@@ -63,9 +64,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const abierta = consejoAbierto(ronda, consejo);
 
   // Primero el pase de lista del coach; después los alumnos.
-  const sinLista = !esCoach && !coachResp;
+  const sinLista = !esCoach && !consejo.asistencia_en;
   const ausente = !esCoach && coachResp?.asistencia?.[email] === false;
 
+
+  if (cuerpo.accion === "asistencia") {
+    if (!esCoach) {
+      return NextResponse.json({ error: "Solo el coach puede registrar la asistencia." }, { status: 403 });
+    }
+    if (!abierta) {
+      return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
+    }
+
+    const enviada = cuerpo.asistencia ?? {};
+    const limpia: Record<string, boolean> = {};
+    for (const a of alumnos) limpia[a.email.toLowerCase()] = enviada[a.email.toLowerCase()] !== false;
+
+    const r = await guardarAsistencia(consejo.id, limpia);
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
+
+    return NextResponse.json({ ok: true, asistencia: limpia });
+  }
 
   if (cuerpo.accion !== "votar") {
     if (ausente) {
@@ -94,6 +113,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         presente: asistencia[a.email.toLowerCase()] !== false,
       })),
       coachContesto: Boolean(coachResp),
+      asistenciaRegistrada: Boolean(consejo.asistencia_en),
       miVoto: respuestas.find((r) => r.evaluador_email.toLowerCase() === email)?.votos ?? null,
       miAsistencia: coachResp?.asistencia ?? null,
     });
@@ -124,6 +144,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   // Si el coach marca a alguien como ausente, su calificación sobra: se ignora.
   if (esCoach) {
     for (const clave of Object.keys(votos)) if (!presente(clave)) delete votos[clave];
+    if (!consejo.asistencia_en) {
+      return NextResponse.json(
+        { error: "Primero registra la asistencia; después podrás calificar." },
+        { status: 409 }
+      );
+    }
   }
   const evaluables = esCoach
     ? alumnos.map((a) => a.email.toLowerCase()).filter(presente)
@@ -150,15 +176,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   }
 
   // El coach además marca la asistencia de todos.
-  let asistenciaFinal = coachResp?.asistencia ?? {};
-  if (esCoach) {
-    const enviada = cuerpo.asistencia ?? {};
-    asistenciaFinal = {};
-    for (const a of alumnos) {
-      const e = a.email.toLowerCase();
-      asistenciaFinal[e] = enviada[e] !== false;
-    }
-  }
+  const asistenciaFinal = coachResp?.asistencia ?? {};
 
 
   const guardado = await guardarRespuesta({

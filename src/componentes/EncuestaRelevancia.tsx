@@ -13,6 +13,7 @@ type Cargado = {
   email: string;
   participantes: Participante[];
   coachContesto: boolean;
+  asistenciaRegistrada?: boolean;
   miVoto: Record<string, number> | null;
   miAsistencia: Record<string, boolean> | null;
 };
@@ -24,6 +25,7 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
   const [votos, setVotos] = useState<Record<string, number>>({});
   const [ausentes, setAusentes] = useState<Record<string, boolean>>({});
   const [listo, setListo] = useState(false);
+  const [asistenciaGuardada, setAsistenciaGuardada] = useState(false);
 
   const llamar = async (cuerpo: Record<string, unknown>) => {
     const r = await fetch(`/api/relevancia/${token}`, {
@@ -48,6 +50,31 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
       setDatos(info);
       setVotos(info.miVoto ?? {});
       setAusentes(info.miAsistencia ?? {});
+      setAsistenciaGuardada(Boolean(info.asistenciaRegistrada));
+    } catch {
+      toast.error("Se cortó la conexión. Intenta de nuevo.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const guardarPaseDeLista = async () => {
+    if (!datos) return;
+    setCargando(true);
+    try {
+      const asistencia: Record<string, boolean> = {};
+      for (const p of datos.participantes) asistencia[p.email] = ausentes[p.email] !== true;
+
+      const r = await fetch(`/api/relevancia/${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accion: "asistencia", email, asistencia }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) return toast.error(j.error || "No se pudo guardar la asistencia.", { duration: 9000 });
+
+      setAsistenciaGuardada(true);
+      toast.success("Asistencia registrada. Ya no se puede cambiar.");
     } catch {
       toast.error("Se cortó la conexión. Intenta de nuevo.");
     } finally {
@@ -59,17 +86,7 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
     if (!datos) return;
     setCargando(true);
     try {
-      const { ok, datos: d } = await llamar({
-        accion: "votar",
-        votos,
-        ...(datos.rol === "coach"
-          ? {
-              asistencia: Object.fromEntries(
-                datos.participantes.map((p) => [p.email, ausentes[p.email] !== true])
-              ),
-            }
-          : {}),
-      });
+      const { ok, datos: d } = await llamar({ accion: "votar", votos });
       if (!ok) return toast.error(String(d.error || "No se pudo guardar."), { duration: 9000 });
 
       setListo(true);
@@ -150,8 +167,16 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
       {datos.rol === "coach" && !cerrada && (
         <div className="tarjeta" style={{ padding: 20 }}>
           <h2 className="text-lg font-bold">1 · ¿Quién asistió?</h2>
+          {asistenciaGuardada ? (
+            <p className="mt-2 text-sm" style={{ color: "#17663a" }}>
+              Asistencia registrada y cerrada: ya no se puede cambiar. Los alumnos ya pueden
+              contestar.
+            </p>
+          ) : (
+            <>
           <p className="mt-1 text-sm text-[var(--texto-suave)]">
-            El que marques como ausente recibe 60 automático, sin importar los votos.
+            Se guarda una sola vez. El que marques como ausente recibe 60 automático y no podrá
+            contestar.
           </p>
           <div className="mt-3 flex flex-col gap-2">
             {datos.participantes.map((p) => (
@@ -178,10 +203,20 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
               </label>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn-primario mt-4"
+            onClick={() => void guardarPaseDeLista()}
+            disabled={cargando}
+          >
+            {cargando ? "Guardando…" : "Guardar asistencia"}
+          </button>
+            </>
+          )}
         </div>
       )}
 
-      {!cerrada && (
+      {!cerrada && (datos.rol !== "coach" || asistenciaGuardada) && (
         <div className="tarjeta" style={{ padding: 20 }}>
           <h2 className="text-lg font-bold">
             {datos.rol === "coach" ? "2 · ¿Quién fue el más y el menos relevante?" : "¿Quién fue el más y el menos relevante?"}

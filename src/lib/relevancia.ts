@@ -62,6 +62,7 @@ export type ConsejoRonda = {
   alumnos: AlumnoConsejo[];
   token: string;
   cerrada_en?: string | null;
+  asistencia_en?: string | null;
 };
 
 export async function listarRondas(): Promise<Ronda[]> {
@@ -84,7 +85,7 @@ export async function rondaPorId(id: string): Promise<Ronda | null> {
 export async function consejosDeRonda(rondaId: string): Promise<ConsejoRonda[]> {
   const { data } = await db
     .from("ronda_consejos")
-    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en, asistencia_en")
     .eq("ronda_id", rondaId)
     .order("clave");
   return (data ?? []) as ConsejoRonda[];
@@ -153,6 +154,59 @@ export function rondaAbierta(ronda: Ronda): boolean {
 /** Cada Consejo se cierra por su cuenta. */
 export function consejoAbierto(ronda: Ronda, consejo: ConsejoRonda): boolean {
   return rondaAbierta(ronda) && !consejo.cerrada_en;
+}
+
+/** Registra la asistencia una sola vez y la deja cerrada. */
+export async function guardarAsistencia(
+  consejoId: string,
+  asistencia: Record<string, boolean>
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data: consejo } = await db
+    .from("ronda_consejos")
+    .select("asistencia_en")
+    .eq("id", consejoId)
+    .maybeSingle();
+
+  if (consejo?.asistencia_en) {
+    return { ok: false, error: "La asistencia de este Consejo ya quedó registrada." };
+  }
+
+  const { data: coach } = await db
+    .from("relevancia_respuestas")
+    .select("id")
+    .eq("consejo_id", consejoId)
+    .eq("rol", "coach")
+    .maybeSingle();
+
+  const ahora = new Date().toISOString();
+
+  if (coach) {
+    const { error } = await db
+      .from("relevancia_respuestas")
+      .update({ asistencia, actualizado_en: ahora })
+      .eq("id", coach.id);
+    if (error) return { ok: false, error: error.message };
+  } else {
+    const { data: fila } = await db
+      .from("ronda_consejos")
+      .select("ronda_id, coach_email")
+      .eq("id", consejoId)
+      .maybeSingle();
+    if (!fila) return { ok: false, error: "Ese Consejo no existe." };
+
+    const { error } = await db.from("relevancia_respuestas").insert({
+      ronda_id: fila.ronda_id,
+      consejo_id: consejoId,
+      evaluador_email: String(fila.coach_email).toLowerCase(),
+      rol: "coach",
+      votos: {},
+      asistencia,
+    });
+    if (error) return { ok: false, error: error.message };
+  }
+
+  await db.from("ronda_consejos").update({ asistencia_en: ahora }).eq("id", consejoId);
+  return { ok: true };
 }
 
 export async function cerrarConsejo(consejoId: string, usuarioId: string) {
@@ -344,7 +398,7 @@ export async function avanceDeRondas(
 
   const { data: consejosData } = await db
     .from("ronda_consejos")
-    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en, asistencia_en")
     .in("ronda_id", rondaIds)
     .order("clave");
 
