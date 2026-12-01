@@ -41,6 +41,30 @@ function combinar(a: Fila[], b: Fila[], limite: number): Fila[] {
 }
 
 /** Busca en el material de la firma los fragmentos que responden a una consulta. */
+/** Nombres propios de la pregunta ("José Carlos", "Ana Jacinta Gómez"). */
+function nombresPropios(consulta: string): string[] {
+  const encontrados = consulta.match(/\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)+/g) ?? [];
+  return [...new Set(encontrados.map((n) => n.trim()))].slice(0, 3);
+}
+
+/** Busca un nombre propio tal cual: es lo que trae la fila exacta de una tabla. */
+async function buscarPorNombre(nombre: string, limite = 4): Promise<Fila[]> {
+  const { data } = await db
+    .from("material_fragmentos")
+    .select("texto, material:material_id(titulo, tipo)")
+    .ilike("texto", `%${nombre}%`)
+    .limit(limite);
+
+  return (data ?? []).map((d) => {
+    const fila = d as { texto?: string; material?: { titulo?: string; tipo?: string } | null };
+    return {
+      titulo: fila.material?.titulo ?? "Material de la firma",
+      tipo: fila.material?.tipo ?? "documento",
+      fragmento: String(fila.texto ?? ""),
+    };
+  });
+}
+
 function terminos(consulta: string): string[] {
   return consulta
     .toLowerCase()
@@ -52,13 +76,17 @@ function terminos(consulta: string): string[] {
 }
 
 export async function buscarMaterial(consulta: string): Promise<Fila[]> {
-  const [porTexto, porVector] = await Promise.all([
+  const nombres = nombresPropios(consulta);
+
+  const [porTexto, porVector, porNombre] = await Promise.all([
     buscarPorTexto(consulta),
     buscarPorVector(consulta, 8),
+    nombres.length ? Promise.all(nombres.map((n) => buscarPorNombre(n))).then((r) => r.flat()) : Promise.resolve([] as Fila[]),
   ]);
 
-  // El significado primero; el texto completa.
-  const juntos = combinar(porVector, porTexto, 10);
+  // Primero el nombre exacto (trae la fila de la tabla), luego el significado,
+  // y al final el texto suelto.
+  const juntos = combinar(porNombre, [...porVector, ...porTexto], 12);
   if (juntos.length) return juntos;
   return porTexto;
 }
