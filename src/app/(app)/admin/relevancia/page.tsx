@@ -107,7 +107,10 @@ export default async function Relevancia() {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <a href={`/api/relevancia/excel?ronda=${ronda.id}`} className="btn btn-suave">
-                ↓ Exportar Excel
+                ↓ Concentrado (todos los Consejos)
+              </a>
+              <a href={`/api/relevancia/excel?ronda=${ronda.id}&modo=detalle`} className="btn btn-suave">
+                ↓ Detalle por Consejo
               </a>
               <form action={sincronizarRelevancia}>
                 <input type="hidden" name="rondaId" value={ronda.id} />
