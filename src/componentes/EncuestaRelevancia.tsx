@@ -7,7 +7,7 @@ type Participante = { nombre: string; email: string; presente: boolean };
 
 type Cargado = {
   abierta: boolean;
-  ronda: { nombre: string; periodo: string; cierra: string; estado: string };
+  ronda: { nombre: string; periodo: string; cierra: string | null; estado: string };
   consejo: { nombre: string; coach: string };
   rol: "alumno" | "coach";
   email: string;
@@ -127,12 +127,14 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
       <div className="tarjeta" style={{ padding: 20 }}>
         <strong className="text-lg">{datos.consejo.nombre}</strong>
         <p className="mt-1 text-sm text-[var(--texto-suave)]">
-          {datos.ronda.nombre} · cierra el{" "}
-          {new Date(datos.ronda.cierra).toLocaleString("es-MX", {
-            dateStyle: "long",
-            timeStyle: "short",
-            timeZone: "America/Mexico_City",
-          })}
+          {datos.ronda.nombre} ·{" "}
+          {datos.ronda.cierra
+            ? `cierra el ${new Date(datos.ronda.cierra).toLocaleString("es-MX", {
+                dateStyle: "long",
+                timeStyle: "short",
+                timeZone: "America/Mexico_City",
+              })}`
+            : "abierta hasta que la coordinación la cierre"}
         </p>
         {cerrada && (
           <p className="mt-2 font-semibold" style={{ color: "#a32217" }}>

@@ -47,7 +47,7 @@ export type Ronda = {
   nombre: string;
   periodo: string;
   abre_en: string;
-  cierra_en: string;
+  cierra_en: string | null;
   estado: "abierta" | "cerrada";
   cerrado_en: string | null;
 };
@@ -61,6 +61,7 @@ export type ConsejoRonda = {
   coach_nombre: string | null;
   alumnos: AlumnoConsejo[];
   token: string;
+  cerrada_en?: string | null;
 };
 
 export async function listarRondas(): Promise<Ronda[]> {
@@ -83,7 +84,7 @@ export async function rondaPorId(id: string): Promise<Ronda | null> {
 export async function consejosDeRonda(rondaId: string): Promise<ConsejoRonda[]> {
   const { data } = await db
     .from("ronda_consejos")
-    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en")
     .eq("ronda_id", rondaId)
     .order("clave");
   return (data ?? []) as ConsejoRonda[];
@@ -93,15 +94,11 @@ export async function consejosDeRonda(rondaId: string): Promise<ConsejoRonda[]> 
 export async function crearRonda({
   nombre,
   periodo,
-  abre,
-  cierra,
   creadoPor,
   soloPrueba = false,
 }: {
   nombre: string;
   periodo: string;
-  abre: Date;
-  cierra: Date;
   creadoPor: string;
   soloPrueba?: boolean;
 }): Promise<{ ok: true; rondaId: string } | { ok: false; error: string }> {
@@ -110,8 +107,7 @@ export async function crearRonda({
     .insert({
       nombre,
       periodo,
-      abre_en: abre.toISOString(),
-      cierra_en: cierra.toISOString(),
+      abre_en: new Date().toISOString(),
       creado_por: creadoPor,
     })
     .select("id")
@@ -149,13 +145,27 @@ export async function crearRonda({
   return { ok: true, rondaId: ronda.id };
 }
 
+/** La ronda ya no tiene fecha límite: se cierra a mano. */
 export function rondaAbierta(ronda: Ronda): boolean {
-  const ahora = Date.now();
-  return (
-    ronda.estado === "abierta" &&
-    new Date(ronda.abre_en).getTime() <= ahora &&
-    new Date(ronda.cierra_en).getTime() >= ahora
-  );
+  return ronda.estado === "abierta";
+}
+
+/** Cada Consejo se cierra por su cuenta. */
+export function consejoAbierto(ronda: Ronda, consejo: ConsejoRonda): boolean {
+  return rondaAbierta(ronda) && !consejo.cerrada_en;
+}
+
+export async function cerrarConsejo(consejoId: string, usuarioId: string) {
+  await db
+    .from("ronda_consejos")
+    .update({ cerrada_en: new Date().toISOString(), cerrada_por: usuarioId })
+    .eq("id", consejoId);
+}
+
+/** Cierra la ronda completa cuando ya no queda ningún Consejo abierto. */
+export async function cerrarRondaSiCompleta(rondaId: string, usuarioId: string) {
+  const consejos = await consejosDeRonda(rondaId);
+  if (consejos.every((c) => c.cerrada_en)) await cerrarRonda(rondaId, usuarioId);
 }
 
 /* ------------------------------------------------------------------ */
@@ -333,7 +343,7 @@ export async function avanceDeRondas(
 
   const { data: consejosData } = await db
     .from("ronda_consejos")
-    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token")
+    .select("id, ronda_id, clave, nombre, coach_email, coach_nombre, alumnos, token, cerrada_en")
     .in("ronda_id", rondaIds)
     .order("clave");
 

@@ -12,10 +12,10 @@ import { generarEmbeddings } from "./lib/embeddings";
 import { olvidarIndiceMaterial } from "./lib/material-indice";
 import {
   calcular,
-  cerrarRonda,
+  cerrarConsejo,
+  cerrarRondaSiCompleta,
   consejosDeRonda,
   crearRonda,
-  faltantesParaCerrar,
   guardarResultados,
   respuestasDeConsejo,
 } from "./lib/relevancia";
@@ -697,15 +697,11 @@ export async function crearRondaRelevancia(
     const usuario = await exigirAdmin();
     const nombre = String(formData.get("nombre") || "").trim();
     const periodo = String(formData.get("periodo") || "").trim();
-    const abre = fechaCDMX(String(formData.get("abre") || ""));
-    const cierra = fechaCDMX(String(formData.get("cierra") || ""));
     const prueba = String(formData.get("prueba") || "") === "1";
 
     if (!nombre || !periodo) return { error: "Ponle nombre y periodo a la ronda." };
-    if (!abre || !cierra) return { error: "Indica cuándo abre y cuándo cierra." };
-    if (cierra <= abre) return { error: "El cierre tiene que ser posterior a la apertura." };
 
-    const r = await crearRonda({ nombre, periodo, abre, cierra, creadoPor: usuario.id, soloPrueba: prueba });
+    const r = await crearRonda({ nombre, periodo, creadoPor: usuario.id, soloPrueba: prueba });
     if (!r.ok) return { error: r.error };
 
     revalidatePath("/admin/relevancia");
@@ -715,21 +711,26 @@ export async function crearRondaRelevancia(
   }
 }
 
-export async function cerrarRondaRelevancia(formData: FormData): Promise<void> {
+/** Cierra un Consejo: calcula y congela sus calificaciones. */
+export async function cerrarConsejoRelevancia(formData: FormData): Promise<void> {
   const usuario = await exigirAdmin().catch(() => null);
   if (!usuario) return;
 
   const rondaId = String(formData.get("rondaId") || "");
-  const faltantes = await faltantesParaCerrar(rondaId);
-  if (faltantes.length) return; // el coach debe contestar antes de cerrar
+  const consejoId = String(formData.get("consejoId") || "");
+  if (!rondaId || !consejoId) return;
 
-  // Guardar el corte de cada consejo antes de congelar
-  for (const consejo of await consejosDeRonda(rondaId)) {
-    const respuestas = await respuestasDeConsejo(consejo.id);
-    await guardarResultados(rondaId, consejo.id, calcular(consejo, respuestas));
-  }
+  const consejos = await consejosDeRonda(rondaId);
+  const consejo = consejos.find((c) => c.id === consejoId);
+  if (!consejo || consejo.cerrada_en) return;
 
-  await cerrarRonda(rondaId, usuario.id);
+  const respuestas = await respuestasDeConsejo(consejoId);
+  if (!respuestas.some((r) => r.rol === "coach")) return; // falta el coach
+
+  await guardarResultados(rondaId, consejoId, calcular(consejo, respuestas));
+  await cerrarConsejo(consejoId, usuario.id);
+  await cerrarRondaSiCompleta(rondaId, usuario.id);
+
   revalidatePath("/admin/relevancia");
 }
 

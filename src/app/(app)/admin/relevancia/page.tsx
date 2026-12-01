@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import FormularioRonda from "@/componentes/FormularioRonda";
-import { avanceDeRondas, listarRondas, rondaAbierta } from "@/lib/relevancia";
-import { cerrarRondaRelevancia, sincronizarRelevancia } from "@/acciones";
+import { avanceDeRondas, consejoAbierto, listarRondas, rondaAbierta } from "@/lib/relevancia";
+import { cerrarConsejoRelevancia, sincronizarRelevancia } from "@/acciones";
 import { usuarioDePagina } from "@/lib/sesion";
 
 export const instant = false;
@@ -62,8 +62,7 @@ export default async function Relevancia() {
             </div>
 
             <p className="mt-1 text-sm text-[var(--texto-suave)]">
-              Abre {new Date(ronda.abre_en).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })} ·
-              cierra {new Date(ronda.cierra_en).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" })}
+              Sin fecha límite: se cierra a mano, Consejo por Consejo.
             </p>
 
             <div className="mt-4 flex flex-col gap-2">
@@ -77,6 +76,24 @@ export default async function Relevancia() {
                     <span className="text-[var(--texto-suave)]">
                       alumnos {contestaron}/{alumnos} · coach {coach ? "✅" : "—"}
                     </span>
+                    {consejo.cerrada_en ? (
+                      <span className="etiqueta" style={{ background: "#eef1f6", color: "#44506a" }}>
+                        Cerrado
+                      </span>
+                    ) : (
+                      <form action={cerrarConsejoRelevancia}>
+                        <input type="hidden" name="rondaId" value={ronda.id} />
+                        <input type="hidden" name="consejoId" value={consejo.id} />
+                        <button
+                          type="submit"
+                          className="btn btn-suave"
+                          disabled={!coach}
+                          title={coach ? "Cerrar este Consejo" : "Falta que conteste el coach"}
+                        >
+                          {coach ? "Cerrar Consejo" : "Falta el coach"}
+                        </button>
+                      </form>
+                    )}
                     <a className="underline" href={`/relevancia/${consejo.token}`} target="_blank" rel="noreferrer">
                       liga alumno
                     </a>
@@ -98,14 +115,7 @@ export default async function Relevancia() {
                   Enviar a monday
                 </button>
               </form>
-              {ronda.estado !== "cerrada" && (
-                <form action={cerrarRondaRelevancia}>
-                  <input type="hidden" name="rondaId" value={ronda.id} />
-                  <button type="submit" className="btn btn-primario" disabled={faltan.length > 0}>
-                    {faltan.length > 0 ? `Falta el coach en ${faltan.length} consejo(s)` : "Cerrar ronda"}
-                  </button>
-                </form>
-              )}
+
             </div>
           </section>
         );

@@ -19,14 +19,7 @@ export default function FormularioRonda() {
           <label htmlFor="r-periodo">Periodo</label>
           <input id="r-periodo" name="periodo" placeholder="2026-11" required />
         </div>
-        <div className="campo">
-          <label htmlFor="r-abre">Abre (hora de la Ciudad de México)</label>
-          <input id="r-abre" name="abre" type="datetime-local" required />
-        </div>
-        <div className="campo">
-          <label htmlFor="r-cierra">Cierra</label>
-          <input id="r-cierra" name="cierra" type="datetime-local" required />
-        </div>
+
       </div>
 
       <label className="flex items-center gap-2 text-sm">

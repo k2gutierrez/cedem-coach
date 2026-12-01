@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase";
 import { usuarioActual } from "@/lib/sesion";
 import {
   calcular,
+  consejoAbierto,
   respuestasDeConsejo,
   guardarRespuesta,
   rondaAbierta,
@@ -59,13 +60,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const asistenciaNueva = cuerpo.accion === "votar" && esCoach ? cuerpo.asistencia ?? {} : null;
   const asistencia = asistenciaNueva ?? coachResp?.asistencia ?? {};
 
-  const abierta = rondaAbierta(ronda);
+  const abierta = consejoAbierto(ronda, consejo);
 
   if (cuerpo.accion !== "votar") {
     return NextResponse.json({
       ok: true,
       abierta,
-      ronda: { nombre: ronda.nombre, periodo: ronda.periodo, cierra: ronda.cierra_en, estado: ronda.estado },
+      ronda: { nombre: ronda.nombre, periodo: ronda.periodo, cierra: ronda.cierra_en, estado: consejo.cerrada_en ? "cerrada" : ronda.estado },
       consejo: { nombre: consejo.nombre, coach: consejo.coach_nombre },
       rol: esCoach ? "coach" : "alumno",
       email,
@@ -150,7 +151,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const filas = calcular(cargado.consejo, respuestas);
 
   return NextResponse.json({
-    abierta: rondaAbierta(cargado.ronda),
+    abierta: consejoAbierto(cargado.ronda, cargado.consejo),
     ronda: cargado.ronda.nombre,
     consejo: cargado.consejo.nombre,
     resultados: filas,
