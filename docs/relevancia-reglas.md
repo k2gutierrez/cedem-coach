@@ -27,17 +27,19 @@ final = 0.4 × promedio de los compañeros + 0.6 × nota del coach
 
 ## Casos especiales
 
-**No contestó la encuesta (pero sí estuvo en el Consejo).**
-Cuenta como si hubiera dado **80 a todos**. Eso baja el promedio de sus
-compañeros, pero **no afecta su propia calificación**: si los demás le pusieron
-100, conserva 100. Se decidió así a propósito: no contestar no es una falta de
-asistencia.
+**Quien no contesta** —asistió y no llenó la encuesta— cuenta como si hubiera
+dado **80 a todos**. Eso baja el promedio de sus compañeros, pero **no afecta su
+propia calificación**: si los demás le pusieron 100, conserva 100.
 
-**No asistió al Consejo.**
-Tiene **60 automático**, sin fórmula, sin importar cómo lo calificaron ni si
-contestó la encuesta. Lo marca el coach en el pase de lista.
+**Quien no asiste al Consejo** (lo marca el coach en el pase de lista):
+- Tiene **60 automático**, sin fórmula, sin importar cómo lo calificaron.
+- **No puede contestar la encuesta**, aunque abra la liga con su correo: la app
+  le dice que no asistió.
+- Para sus compañeros cuenta como si hubiera dado **80 a todos**, igual que
+  quien no contesta.
 
-**Ausente y no contestó.** Manda la ausencia: 60.
+**El pase de lista va primero.** Los alumnos no pueden contestar hasta que el
+coach marque la asistencia; si lo intentan, la app les pide volver más tarde.
 
 ## Cierre
 

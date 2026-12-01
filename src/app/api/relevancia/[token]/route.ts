@@ -62,8 +62,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   const abierta = consejoAbierto(ronda, consejo);
 
+  // Primero el pase de lista del coach; después los alumnos.
+  const sinLista = !esCoach && !coachResp;
+  const ausente = !esCoach && coachResp?.asistencia?.[email] === false;
+
 
   if (cuerpo.accion !== "votar") {
+    if (ausente) {
+      return NextResponse.json(
+        { error: "No asististe a este Consejo, por eso no puedes contestar la encuesta." },
+        { status: 403 }
+      );
+    }
+    if (sinLista) {
+      return NextResponse.json(
+        { error: "Tu coach todavía no ha pasado lista. Vuelve a intentarlo en unos minutos." },
+        { status: 409 }
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       abierta,
@@ -84,6 +101,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 
   if (!abierta) {
     return NextResponse.json({ error: "La encuesta está cerrada." }, { status: 409 });
+  }
+
+  if (ausente) {
+    return NextResponse.json(
+      { error: "No asististe a este Consejo, por eso no puedes contestar la encuesta." },
+      { status: 403 }
+    );
+  }
+
+  if (sinLista) {
+    return NextResponse.json(
+      { error: "Tu coach todavía no ha pasado lista. Vuelve a intentarlo en unos minutos." },
+      { status: 409 }
+    );
   }
 
 

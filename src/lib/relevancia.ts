@@ -238,8 +238,8 @@ const redondear = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * Aplica las reglas acordadas:
- * - Ausente: 60 automático, sin fórmula.
- * - Quien no contestó cuenta como si diera 80 a todos.
+ * - Ausente: 60 automático, sin fórmula, y no puede contestar.
+ * - Quien no contestó (o no asistió) cuenta como si diera 80 a todos.
  * - Final = 40% promedio de compañeros + 60% nota del coach.
  */
 export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Resultado[] {
@@ -253,7 +253,6 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
   );
 
   const ausente = (email: string) => asistencia[email] === false;
-  const presentes = alumnos.filter((a) => !ausente(a.email));
 
   return alumnos.map((alumno) => {
     const email = alumno.email.toLowerCase();
@@ -263,10 +262,12 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
       return { email, nombre: alumno.nombre, promedio: null, notaCoach: null, final: 60, ausente: true, contesto };
     }
 
-    const companeros = presentes.filter((p) => p.email.toLowerCase() !== email);
+    // Todos los demás alumnos cuentan: si no votaron (o no asistieron),
+    // aportan 80; si votaron, su calificación.
+    const companeros = alumnos.filter((p) => p.email.toLowerCase() !== email);
     const calificaciones = companeros.map((p) => {
       const resp = alumnosResp.get(p.email.toLowerCase());
-      if (!resp) return 80; // no contestó: 80 a todos
+      if (!resp) return 80;
       const valor = resp.votos[email];
       return typeof valor === "number" ? valor : 80;
     });

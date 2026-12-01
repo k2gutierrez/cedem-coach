@@ -120,7 +120,7 @@ seccion("1 · Las reglas");
 escribir("Quién califica a quién", { size: 10.5, font: negrita });
 vinetas([
   "Cada alumno califica a los demás alumnos presentes de su Consejo. Nunca a sí mismo.",
-  "El coach califica a los alumnos presentes.",
+  "El coach califica a los alumnos presentes. Primero pasa lista: quien no asistió no puede contestar.",
   "El coach no es calificado: no tiene renglón ni calificación propia.",
 ]);
 
@@ -137,8 +137,9 @@ escribir("final = 40% promedio de los compañeros + 60% nota del coach");
 
 escribir("Los dos casos especiales", { size: 10.5, font: negrita });
 vinetas([
-  "Estuvo en el Consejo pero no contestó: cuenta como si diera 80 a todos. Baja el promedio de sus compañeros, pero no afecta su propia calificación: si los demás le pusieron 100, conserva 100.",
-  "No asistió al Consejo: 60 automático, sin fórmula, sin importar cómo lo calificaron ni si contestó la encuesta. Lo marca el coach en el pase de lista.",
+  "No contestó: cuenta como si diera 80 a todos. Baja el promedio de sus compañeros, pero no afecta su propia calificación.",
+  "No asistió: 60 automático, sin fórmula, y para sus compañeros cuenta como si diera 80 a todos.",
+  "Quien no asistió no puede contestar la encuesta, aunque abra la liga con su correo.",
 ]);
 nota("No contestar la encuesta no es lo mismo que faltar al Consejo. Solo faltar resta de forma automática.");
 
@@ -168,7 +169,7 @@ seccion("4 · Cómo contesta el coach");
 pasos([
   "Abre la liga coach de su Consejo.",
   "Escribe su correo de coach; el sistema verifica que sea el de ese Consejo.",
-  "Primero marca el pase de lista: quién asistió y quién no. El ausente queda con 60 automático.",
+  "Primero marca el pase de lista: quién asistió y quién no. El ausente queda con 60 automático y no puede contestar.",
   "Después califica a los presentes: 100 al más relevante, 60 al menos, y el resto 80.",
   "Envía. Puede corregir mientras la encuesta esté abierta.",
 ]);

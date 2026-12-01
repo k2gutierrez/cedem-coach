@@ -210,7 +210,6 @@ export default function EncuestaRelevancia({ token, coach = false }: { token: st
                   >
                     Menos relevante
                   </button>
-                  <span className="text-sm text-[var(--texto-suave)]">{valor ?? "—"}</span>
                 </div>
               );
             })}
