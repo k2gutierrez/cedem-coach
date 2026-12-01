@@ -41,6 +41,16 @@ function combinar(a: Fila[], b: Fila[], limite: number): Fila[] {
 }
 
 /** Busca en el material de la firma los fragmentos que responden a una consulta. */
+function terminos(consulta: string): string[] {
+  return consulta
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9ñ]+/)
+    .filter((p) => p.length > 3)
+    .slice(0, 8);
+}
+
 export async function buscarMaterial(consulta: string): Promise<Fila[]> {
   const [porTexto, porVector] = await Promise.all([
     buscarPorTexto(consulta),
@@ -55,7 +65,10 @@ export async function buscarMaterial(consulta: string): Promise<Fila[]> {
 
 async function buscarPorTexto(consulta: string): Promise<Fila[]> {
   try {
-    const { data, error } = await db.rpc("buscar_material", { consulta, limite: 10 });
+    // Se unen con "or": basta con que aparezca alguno de los términos.
+    const palabras = terminos(consulta);
+    const oracion = palabras.length ? palabras.join(" or ") : consulta;
+    const { data, error } = await db.rpc("buscar_material", { consulta: oracion, limite: 10 });
     if (!error && Array.isArray(data) && data.length) {
       return data as { titulo: string; tipo: string; fragmento: string }[];
     }

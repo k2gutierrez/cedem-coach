@@ -195,6 +195,13 @@ export async function extraer(buffer: Buffer, nombre: string, mime: string): Pro
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
     const { text } = await extractText(pdf, { mergePages: true });
     texto = unirHablantes(normalizar(Array.isArray(text) ? text.join("\n\n") : text || ""));
+
+    // Un PDF escaneado (o con la información en imágenes) devuelve casi nada de
+    // texto. En ese caso se le pasa el archivo completo a la IA para que lo lea.
+    if (texto.trim().length < 200) {
+      const leido = await leerPDFconIA(buffer);
+      if (leido.length > texto.length) texto = leido;
+    }
   } else if (clase === "audio") {
     const r = await transcribirAudio(buffer, nombre, mime || "audio/mpeg");
     texto = unirHablantes(normalizar(r.texto));
@@ -216,4 +223,51 @@ export async function extraer(buffer: Buffer, nombre: string, mime: string): Pro
   const recortado = texto.length > LIMITE_TEXTO ? texto.slice(0, LIMITE_TEXTO) : texto;
 
   return { texto: recortado, tipo: clase, caracteres: recortado.length, meta };
+}
+
+/**
+ * Lee un PDF con la IA, incluidas las imágenes escaneadas.
+ * Se usa solo cuando la extracción normal devuelve casi nada de texto.
+ */
+async function leerPDFconIA(buffer: Buffer): Promise<string> {
+  const clave = process.env.OPENAI_API_KEY;
+  if (!clave) return "";
+  if (buffer.length > 15 * 1024 * 1024) return ""; // más de 15 MB no se manda
+
+  try {
+    const r = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODELO_VISION || "gpt-4o-mini",
+        input: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text: "Extrae todo el texto de este documento, incluidas las tablas y el texto que esté dentro de imágenes. Devuelve solo el texto, sin comentarios. Si hay tablas, escríbelas como filas separadas por barras (|).",
+              },
+              {
+                type: "input_file",
+                filename: "documento.pdf",
+                file_data: `data:application/pdf;base64,${buffer.toString("base64")}`,
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!r.ok) return "";
+    const j = (await r.json()) as { output?: { type: string; content?: { text?: string }[] }[] };
+    return (j.output ?? [])
+      .filter((o) => o.type === "message")
+      .flatMap((o) => o.content ?? [])
+      .map((c) => c.text ?? "")
+      .join("\n")
+      .trim();
+  } catch {
+    return "";
+  }
 }

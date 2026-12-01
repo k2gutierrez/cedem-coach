@@ -18,7 +18,7 @@ export function modeloTexto() {
  * Se puede subir de modelo sin tocar el resto.
  */
 export function modeloChat() {
-  return process.env.OPENAI_MODELO_CHAT || "gpt-4.1-mini";
+  return process.env.OPENAI_MODELO_CHAT || "gpt-4.1";
 }
 
 export function iaConfigurada() {
