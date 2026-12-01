@@ -50,6 +50,7 @@ export type Ronda = {
   cierra_en: string | null;
   estado: "abierta" | "cerrada";
   cerrado_en: string | null;
+  prueba?: boolean;
 };
 
 export type ConsejoRonda = {
@@ -68,7 +69,7 @@ export type ConsejoRonda = {
 export async function listarRondas(): Promise<Ronda[]> {
   const { data } = await db
     .from("rondas")
-    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en")
+    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en, prueba")
     .order("creado_en", { ascending: false });
   return (data ?? []) as Ronda[];
 }
@@ -76,7 +77,7 @@ export async function listarRondas(): Promise<Ronda[]> {
 export async function rondaPorId(id: string): Promise<Ronda | null> {
   const { data } = await db
     .from("rondas")
-    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en")
+    .select("id, nombre, periodo, abre_en, cierra_en, estado, cerrado_en, prueba")
     .eq("id", id)
     .maybeSingle();
   return (data as Ronda) ?? null;
@@ -97,11 +98,13 @@ export async function crearRonda({
   periodo,
   creadoPor,
   soloPrueba = false,
+  prueba = false,
 }: {
   nombre: string;
   periodo: string;
   creadoPor: string;
   soloPrueba?: boolean;
+  prueba?: boolean;
 }): Promise<{ ok: true; rondaId: string } | { ok: false; error: string }> {
   const { data: ronda, error } = await db
     .from("rondas")
@@ -110,6 +113,7 @@ export async function crearRonda({
       periodo,
       abre_en: new Date().toISOString(),
       creado_por: creadoPor,
+      prueba,
     })
     .select("id")
     .single();

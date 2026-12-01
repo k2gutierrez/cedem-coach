@@ -33,7 +33,7 @@ export default async function Relevancia() {
         <p className="mb-4 mt-1 text-[var(--texto-suave)]">
           Las fechas se interpretan en hora de la Ciudad de México.
         </p>
-        <FormularioRonda />
+        <FormularioRonda usados={rondas.filter((r) => !r.prueba).map((r) => r.periodo)} />
       </section>
 
       {detalle.length === 0 && (

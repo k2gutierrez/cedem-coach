@@ -20,6 +20,7 @@ import {
   respuestasDeConsejo,
 } from "./lib/relevancia";
 import { sincronizarRonda } from "./lib/monday-relevancia";
+import { periodoPorCodigo } from "./lib/periodos";
 
 export type Estado = { error?: string; ok?: string };
 
@@ -695,13 +696,36 @@ export async function crearRondaRelevancia(
 ): Promise<EstadoRelevancia> {
   try {
     const usuario = await exigirAdmin();
-    const nombre = String(formData.get("nombre") || "").trim();
     const periodo = String(formData.get("periodo") || "").trim();
     const prueba = String(formData.get("prueba") || "") === "1";
 
-    if (!nombre || !periodo) return { error: "Ponle nombre y periodo a la ronda." };
+    // La ronda de prueba no consume periodo: se puede repetir siempre.
+    let nombre: string;
+    let codigo: string;
 
-    const r = await crearRonda({ nombre, periodo, creadoPor: usuario.id, soloPrueba: prueba });
+    if (prueba) {
+      nombre = "Consejo prueba";
+      codigo = `prueba-${Date.now()}`;
+    } else {
+      const elegido = periodoPorCodigo(periodo);
+      if (!elegido) return { error: "Elige un periodo de la lista." };
+      nombre = elegido.nombre;
+      codigo = elegido.periodo;
+    }
+
+    // Los periodos reales no se repiten; el de prueba sí.
+    if (!prueba) {
+      const { data: usada } = await db
+        .from("rondas")
+        .select("id")
+        .eq("periodo", periodo)
+        .eq("prueba", false)
+        .maybeSingle();
+
+      if (usada) return { error: "Ese periodo ya tiene una ronda creada." };
+    }
+
+    const r = await crearRonda({ nombre, periodo: codigo, creadoPor: usuario.id, soloPrueba: prueba, prueba });
     if (!r.ok) return { error: r.error };
 
     revalidatePath("/admin/relevancia");

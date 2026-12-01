@@ -146,8 +146,8 @@ nota("No contestar la encuesta no es lo mismo que faltar al Consejo. Solo faltar
 seccion("2 · Cómo arma la encuesta el administrador");
 pasos([
   "Entra a Administración → Encuesta de relevancia.",
-  "Pulsa Nueva ronda. Escribe el nombre (por ejemplo, Noviembre 2026) y el periodo (2026-11).",
-  "Define cuándo abre y cuándo cierra. Las horas son de la Ciudad de México.",
+  "Pulsa Nueva ronda y elige el periodo en la lista (Noviembre 26, Dic. 26 y Ene. 27, y así hasta Agosto 27).",
+  "Cada periodo se puede usar una sola vez; los ya usados aparecen deshabilitados.",
   "Para lanzarla con todos los Consejos, deja desmarcada la casilla del Consejo de prueba.",
   "Al crearla, cada Consejo aparece con dos ligas: liga alumno y liga coach. Esas son las que se comparten.",
   "Mientras esté abierta, el panel muestra quién contestó: alumnos y coach por Consejo.",

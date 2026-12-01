@@ -2,29 +2,40 @@
 
 import { useActionState } from "react";
 import { crearRondaRelevancia, type EstadoRelevancia } from "@/acciones";
+import { PERIODOS } from "@/lib/periodos";
 
 const INICIAL: EstadoRelevancia = {};
 
-export default function FormularioRonda() {
+export default function FormularioRonda({ usados }: { usados: string[] }) {
   const [estado, accion, pendiente] = useActionState(crearRondaRelevancia, INICIAL);
 
   return (
     <form action={accion} className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="campo">
-          <label htmlFor="r-nombre">Nombre de la ronda</label>
-          <input id="r-nombre" name="nombre" placeholder="Noviembre 2026" required />
-        </div>
-        <div className="campo">
-          <label htmlFor="r-periodo">Periodo</label>
-          <input id="r-periodo" name="periodo" placeholder="2026-11" required />
-        </div>
-
+      <div className="campo">
+        <label htmlFor="r-periodo">Nombre de la ronda</label>
+        <select id="r-periodo" name="periodo" defaultValue="">
+          <option value="" disabled>
+            Elige el periodo
+          </option>
+          {PERIODOS.map((p) => {
+            const usado = usados.includes(p.periodo);
+            return (
+              <option key={p.periodo} value={p.periodo} disabled={usado}>
+                {p.nombre}
+                {usado ? " — ya tiene ronda" : ""}
+              </option>
+            );
+          })}
+        </select>
+        <p className="text-sm text-[var(--texto-suave)]">
+          Los periodos ya usados no se pueden volver a elegir. Si marcas abajo el Consejo de
+          prueba, el periodo no hace falta.
+        </p>
       </div>
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="prueba" value="1" />
-        Crear solo el Consejo de prueba (Lorena con Galia, Carlos y Mario)
+        Crear solo el Consejo de prueba (se puede repetir cuantas veces quieras)
       </label>
 
       {estado.error && <p className="text-sm font-semibold" style={{ color: "#a32217" }}>{estado.error}</p>}
