@@ -98,6 +98,19 @@ export async function GET(req: Request) {
   if (detalle) {
     const usados = new Set<string>();
 
+    // Primera pestaña: índice, para que se vea que hay una hoja por Consejo.
+    const indice = libro.addWorksheet("Índice");
+    indice.columns = [{ key: "a", width: 26 }, { key: "b", width: 30 }, { key: "c", width: 70 }];
+    indice.addRow([`Detalle por Consejo · ${ronda.nombre}`]).font = { bold: true, size: 14 };
+    indice.addRow([]);
+    indice.addRow([
+      "Este archivo tiene una pestaña por cada Consejo, más una con su calificación final.",
+    ]).font = { italic: true };
+    indice.addRow(["Las pestañas están abajo, en la barra del libro. Cada Consejo tiene dos: los votos y la final."]);
+    indice.addRow([]);
+    const cabecera = indice.addRow(["Consejo", "Coach", "Pestañas de este Consejo"]);
+    cabecera.font = { bold: true };
+
     for (const consejo of consejos) {
       const respuestas = await respuestasDeConsejo(consejo.id);
       const alumnos = consejo.alumnos ?? [];
@@ -201,6 +214,8 @@ export async function GET(req: Request) {
       hojaFinal.columns.forEach((col) => {
         col.width = 20;
       });
+
+      indice.addRow([consejo.nombre, consejo.coach_nombre ?? "", `${hojaVotos.name}  ·  ${hojaFinal.name}`]);
     }
 
     const buffer = await libro.xlsx.writeBuffer();
