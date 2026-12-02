@@ -161,7 +161,7 @@ pasos([
 seccion("3 · Cómo contestan los alumnos");
 pasos([
   "Abren la liga de su Consejo. No necesitan cuenta ni contraseña.",
-  "Escriben el correo con el que están registrados para el máster. Si no es de ese Consejo, el sistema los rechaza.",
+  "Escriben su correo personal: el mismo con el que acceden a la plataforma de Euncet. Si no es de ese Consejo, el sistema los rechaza.",
   "Ven la lista de sus compañeros presentes (sin ellos mismos).",
   "Eligen quién fue el más relevante (100) y quién el menos relevante (60). Los demás quedan en 80.",
   "Envían. Mientras la evaluación esté abierta pueden corregir su respuesta.",

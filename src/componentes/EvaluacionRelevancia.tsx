@@ -124,8 +124,13 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
     return (
       <div className="tarjeta" style={{ padding: 24 }}>
         <label htmlFor="correo" className="text-sm font-semibold">
-          {coach ? "Tu correo de coach" : "Tu correo del máster"}
+          {coach ? "Tu correo de coach" : "Tu correo personal"}
         </label>
+        <p className="mt-1 text-sm text-[var(--texto-suave)]">
+          {coach
+            ? "El correo con el que damos seguimiento a tu Consejo."
+            : "Ingresa el correo personal con el que accedes a la plataforma de Euncet."}
+        </p>
         <input
           id="correo"
           type="email"
