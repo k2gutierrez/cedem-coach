@@ -140,6 +140,7 @@ vinetas([
   "No contestó: cuenta como si diera 80 a todos. Baja el promedio de sus compañeros, pero no afecta su propia calificación.",
   "No asistió: 60 automático, sin fórmula, y para sus compañeros cuenta como si diera 80 a todos.",
   "Quien no asistió no puede contestar la evaluación, aunque abra la liga con su correo.",
+  "Si hubo un ausente, nadie presente queda con 60: el 60 del menos relevante cuenta como 80, porque ese lugar ya lo ocupa el ausente.",
 ]);
 nota("No contestar la evaluación no es lo mismo que faltar al Consejo. Solo faltar resta de forma automática.");
 

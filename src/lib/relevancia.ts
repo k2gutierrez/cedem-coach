@@ -295,9 +295,19 @@ export type Resultado = {
 const redondear = (n: number) => Math.round(n * 10) / 10;
 
 /**
+ * Valor que cuenta una calificación. Si en el Consejo hubo algún ausente, el
+ * "menos relevante" ya está ocupado por esa persona (que tiene 60 automático),
+ * así que ningún presente baja de 80.
+ */
+export function votoEfectivo(valor: number, hayAusente: boolean): number {
+  return hayAusente && valor === 60 ? 80 : valor;
+}
+
+/**
  * Aplica las reglas acordadas:
  * - Ausente: 60 automático, sin fórmula, y no puede contestar.
  * - Quien no contestó (o no asistió) cuenta como si diera 80 a todos.
+ * - Si hubo ausente, el 60 de un presente cuenta como 80.
  * - Final = 40% promedio de compañeros + 60% nota del coach.
  */
 export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Resultado[] {
@@ -311,6 +321,7 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
   );
 
   const ausente = (email: string) => asistencia[email] === false;
+  const hayAusente = alumnos.some((a) => ausente(a.email));
 
   return alumnos.map((alumno) => {
     const email = alumno.email.toLowerCase();
@@ -327,7 +338,7 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
       const resp = alumnosResp.get(p.email.toLowerCase());
       if (!resp) return 80;
       const valor = resp.votos[email];
-      return typeof valor === "number" ? valor : 80;
+      return typeof valor === "number" ? votoEfectivo(valor, hayAusente) : 80;
     });
 
     const promedio = calificaciones.length
@@ -335,7 +346,8 @@ export function calcular(consejo: ConsejoRonda, respuestas: Respuesta[]): Result
       : 80;
 
     const nota = votosCoach[email];
-    const notaCoach = typeof nota === "number" ? nota : null;
+    const notaCoach =
+      typeof nota === "number" ? votoEfectivo(nota, hayAusente) : null;
     const final = notaCoach === null ? null : redondear(0.4 * promedio + 0.6 * notaCoach);
 
     return { email, nombre: alumno.nombre, promedio, notaCoach, final, ausente: false, contesto };

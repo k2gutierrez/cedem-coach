@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
 import { usuarioActual } from "@/lib/sesion";
-import { calcular, consejosDeRonda, respuestasDeConsejo, rondaPorId } from "@/lib/relevancia";
+import { calcular, consejosDeRonda, respuestasDeConsejo, rondaPorId, votoEfectivo } from "@/lib/relevancia";
 
 export const maxDuration = 30;
 
@@ -115,6 +115,7 @@ export async function GET(req: Request) {
 
       const coach = respuestas.find((r) => r.rol === "coach");
       const asistencia = coach?.asistencia ?? {};
+      const hayAusente = alumnos.some((a) => asistencia[a.email.toLowerCase()] === false);
 
       for (const alumno of alumnos) {
         const email = alumno.email.toLowerCase();
@@ -124,18 +125,23 @@ export async function GET(req: Request) {
           if (otroEmail === email) return "—";
           if (!resp) return 80; // no contestó: 80 a todos
           const valor = resp.votos[otroEmail];
-          return typeof valor === "number" ? valor : 80;
+          return typeof valor === "number" ? votoEfectivo(valor, hayAusente) : 80;
         });
         hojaVotos.addRow([alumno.nombre, ...fila_alumno, resp ? "Sí" : "No (cuenta como 80)"]);
       }
 
       const filaCoach = alumnos.map((otro) => {
         const valor = coach?.votos?.[otro.email.toLowerCase()];
-        return typeof valor === "number" ? valor : coach ? 80 : "—";
+        return typeof valor === "number" ? votoEfectivo(valor, hayAusente) : coach ? 80 : "—";
       });
       hojaVotos.addRow([`Coach: ${consejo.coach_nombre ?? ""}`, ...filaCoach, coach ? "Sí" : "No"]);
 
       hojaVotos.addRow([]);
+      if (hayAusente) {
+        hojaVotos.addRow([
+          "Hubo ausente en este Consejo: el 60 de un presente cuenta como 80. El ausente tiene 60.",
+        ]).font = { italic: true, color: { argb: "FF8A5300" } };
+      }
       const filaAsist = ["Asistencia", ...alumnos.map((a) => (asistencia[a.email.toLowerCase()] === false ? "AUSENTE" : "presente"))];
       hojaVotos.addRow(filaAsist);
 

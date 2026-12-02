@@ -38,6 +38,11 @@ propia calificación**: si los demás le pusieron 100, conserva 100.
 - Para sus compañeros cuenta como si hubiera dado **80 a todos**, igual que
   quien no contesta.
 
+**Si en el Consejo hubo algún ausente, nadie presente baja de 80.** El "menos
+relevante" ya lo ocupa quien faltó, que tiene 60 automático; por eso, cuando un
+alumno o el coach marcan a alguien presente como el menos relevante, ese 60
+cuenta como 80 en el cálculo.
+
 **El pase de lista va primero.** Los alumnos no pueden contestar hasta que el
 coach marque la asistencia; si lo intentan, la app les pide volver más tarde.
 
