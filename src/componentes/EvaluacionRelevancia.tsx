@@ -23,7 +23,8 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
   const [cargando, setCargando] = useState(false);
   const [datos, setDatos] = useState<Cargado | null>(null);
   const [votos, setVotos] = useState<Record<string, number>>({});
-  const [ausentes, setAusentes] = useState<Record<string, boolean>>({});
+  // true = asistió. Se guarda así porque es lo que devuelve el servidor.
+  const [presentesMarcados, setPresentesMarcados] = useState<Record<string, boolean>>({});
   const [listo, setListo] = useState(false);
   const [asistenciaGuardada, setAsistenciaGuardada] = useState(false);
 
@@ -49,8 +50,9 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
       }
       setDatos(info);
       setVotos(info.miVoto ?? {});
-      setAusentes(info.miAsistencia ?? {});
+
       setAsistenciaGuardada(Boolean(info.asistenciaRegistrada));
+      setPresentesMarcados(info.miAsistencia ?? {});
     } catch {
       toast.error("Se cortó la conexión. Intenta de nuevo.");
     } finally {
@@ -63,7 +65,7 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
     setCargando(true);
     try {
       const asistencia: Record<string, boolean> = {};
-      for (const p of datos.participantes) asistencia[p.email] = ausentes[p.email] !== true;
+      for (const p of datos.participantes) asistencia[p.email] = presentesMarcados[p.email] !== false;
 
       const r = await fetch(`/api/relevancia/${token}`, {
         method: "POST",
@@ -101,7 +103,7 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
   // Para el coach manda el pase de lista que está marcando ahora mismo;
   // para el alumno, la asistencia que registró el coach.
   const presentes = (datos?.participantes ?? []).filter((p) =>
-    datos?.rol === "coach" ? ausentes[p.email] !== true : p.presente
+    datos?.rol === "coach" ? presentesMarcados[p.email] !== false : p.presente
   );
   const evaluables =
     datos?.rol === "coach"
@@ -188,11 +190,11 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
               <label key={p.email} className="flex items-center gap-3">
                 <input
                   type="checkbox"
-                  checked={ausentes[p.email] !== true}
+                  checked={presentesMarcados[p.email] !== false}
                   onChange={(e) => {
-                    const ausente = !e.target.checked;
-                    setAusentes((prev) => ({ ...prev, [p.email]: ausente }));
-                    if (ausente) {
+                    const asistio = e.target.checked;
+                    setPresentesMarcados((prev) => ({ ...prev, [p.email]: asistio }));
+                    if (!asistio) {
                       setVotos((prev) => {
                         const copia = { ...prev };
                         delete copia[p.email];
@@ -203,7 +205,7 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
                 />
                 <span>{p.nombre}</span>
                 <span className="text-sm text-[var(--texto-suave)]">
-                  {ausentes[p.email] === true ? "ausente" : "presente"}
+                  {presentesMarcados[p.email] === false ? "ausente" : "presente"}
                 </span>
               </label>
             ))}
