@@ -47,64 +47,42 @@ export async function GET(req: Request) {
 
   if (ligas) {
     const hojaGuia = libro.addWorksheet("Cómo usar");
-    hojaGuia.columns = [{ key: "texto", width: 110 }];
+    hojaGuia.columns = [{ key: "texto", width: 105 }];
     hojaGuia.addRow([`Ligas de la Evaluación de Relevancia · ${ronda.nombre}`]);
     hojaGuia.getRow(1).font = { bold: true, size: 14 };
     hojaGuia.addRow([]);
     for (const linea of [
-      "Cada Consejo tiene una liga de alumno y una de coach. Las de este archivo son las de esta ronda; cuando se cree la del mes siguiente, serán nuevas.",
-      "Coaches: abre la hoja Coaches, cada renglón trae el correo del coach y su liga. El coach entra con ese correo.",
-      "Alumnos: abre la hoja Alumnos. La liga es la misma para los cuatro alumnos de un Consejo; cada uno entra escribiendo su propio correo.",
-      "Si un alumno entra con un correo que no está en ese Consejo, el sistema lo rechaza: así nadie contesta en el Consejo equivocado.",
-      "Orden para usar: 1) el coach abre su liga y guarda la asistencia; 2) después los alumnos contestan; 3) el coach vuelve a calificar; 4) coordinación cierra el Consejo.",
+      "Cada Consejo tiene dos ligas: una para el coach y otra para sus alumnos.",
+      "Estas ligas son de esta ronda. Cuando se cree la del mes siguiente, serán nuevas.",
+      "Orden: 1) el coach abre su liga y guarda la asistencia; 2) los alumnos contestan; 3) el coach califica; 4) coordinación cierra el Consejo.",
     ]) {
       hojaGuia.addRow([linea]);
     }
 
-    const hojaCoaches = libro.addWorksheet("Coaches");
-    hojaCoaches.columns = [
+    const hoja = libro.addWorksheet("Ligas");
+    hoja.columns = [
       { header: "Periodo", key: "periodo", width: 22 },
-      { header: "Consejo", key: "consejo", width: 22 },
-      { header: "Coach", key: "coach", width: 30 },
+      { header: "Consejo", key: "consejo", width: 20 },
+      { header: "Coach", key: "coach", width: 32 },
       { header: "Correo del coach", key: "correo", width: 34 },
-      { header: "Liga del coach", key: "liga", width: 78 },
+      { header: "Liga del coach", key: "ligaCoach", width: 74 },
+      { header: "Liga de los alumnos", key: "ligaAlumnos", width: 74 },
     ];
-    hojaCoaches.getRow(1).font = { bold: true };
-
-    const hojaAlumnos = libro.addWorksheet("Alumnos");
-    hojaAlumnos.columns = [
-      { header: "Periodo", key: "periodo", width: 22 },
-      { header: "Consejo", key: "consejo", width: 22 },
-      { header: "Coach", key: "coach", width: 30 },
-      { header: "Alumno", key: "alumno", width: 32 },
-      { header: "Correo del alumno", key: "correo", width: 36 },
-      { header: "Liga del alumno", key: "liga", width: 78 },
-    ];
-    hojaAlumnos.getRow(1).font = { bold: true };
+    hoja.getRow(1).font = { bold: true };
 
     for (const consejo of consejos) {
       const ligaCoach = `${base}/relevancia/coach/${consejo.token}`;
-      const filaCoach = hojaCoaches.addRow({
+      const ligaAlumno = `${base}/relevancia/${consejo.token}`;
+      const fila = hoja.addRow({
         periodo: ronda.nombre,
         consejo: consejo.nombre,
         coach: consejo.coach_nombre ?? "",
         correo: consejo.coach_email,
-        liga: { text: ligaCoach, hyperlink: ligaCoach },
+        ligaCoach: { text: ligaCoach, hyperlink: ligaCoach },
+        ligaAlumnos: { text: ligaAlumno, hyperlink: ligaAlumno },
       });
-      filaCoach.getCell("liga").font = { color: { argb: "FF0E63A6" }, underline: true };
-
-      for (const alumno of consejo.alumnos ?? []) {
-        const ligaAlumno = `${base}/relevancia/${consejo.token}`;
-        const fila = hojaAlumnos.addRow({
-          periodo: ronda.nombre,
-          consejo: consejo.nombre,
-          coach: consejo.coach_nombre ?? "",
-          alumno: alumno.nombre,
-          correo: alumno.email,
-          liga: { text: ligaAlumno, hyperlink: ligaAlumno },
-        });
-        fila.getCell("liga").font = { color: { argb: "FF0E63A6" }, underline: true };
-      }
+      fila.getCell("ligaCoach").font = { color: { argb: "FF0E63A6" }, underline: true };
+      fila.getCell("ligaAlumnos").font = { color: { argb: "FF0E63A6" }, underline: true };
     }
 
     const bufferLigas = await libro.xlsx.writeBuffer();

@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import FormularioRonda from "@/componentes/FormularioRonda";
 import { avanceDeRondas, consejoAbierto, listarRondas, rondaAbierta } from "@/lib/relevancia";
-import { cerrarConsejoRelevancia } from "@/acciones";
 import AccionesRelevancia from "@/componentes/AccionesRelevancia";
 import BotonActualizar from "@/componentes/BotonActualizar";
+import BotonCerrarConsejo from "@/componentes/BotonCerrarConsejo";
 import { usuarioDePagina } from "@/lib/sesion";
 
 export const instant = false;
@@ -83,18 +83,11 @@ export default async function Relevancia() {
                         Cerrado
                       </span>
                     ) : (
-                      <form action={cerrarConsejoRelevancia}>
-                        <input type="hidden" name="rondaId" value={ronda.id} />
-                        <input type="hidden" name="consejoId" value={consejo.id} />
-                        <button
-                          type="submit"
-                          className="btn btn-suave"
-                          disabled={!coach}
-                          title={coach ? "Cerrar este Consejo" : "Todavía no califica el coach"}
-                        >
-                          {coach ? "Cerrar Consejo" : "Falta que califique el coach"}
-                        </button>
-                      </form>
+                      coach ? (
+                        <BotonCerrarConsejo rondaId={ronda.id} consejoId={consejo.id} nombre={consejo.nombre} />
+                      ) : (
+                        <span className="text-sm text-[var(--texto-suave)]">falta que califique el coach</span>
+                      )
                     )}
                     <a className="underline" href={`/relevancia/${consejo.token}`} target="_blank" rel="noreferrer">
                       liga alumno

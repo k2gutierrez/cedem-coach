@@ -19,14 +19,14 @@ type Fila = {
   periodo: string;
   consejo: string;
   coach: string;
-  alumno: string;
+  nombre: string;
   companeros: number | null;
   notaCoach: number | null;
   final: number | null;
   clave: string;
 };
 
-async function graphql(query: string, variables: Record<string, unknown>) {
+async function graphql(query: string, variables: Record<string, unknown> = {}) {
   const r = await fetch(URL_API, {
     method: "POST",
     headers: {
@@ -36,9 +36,17 @@ async function graphql(query: string, variables: Record<string, unknown>) {
     },
     body: JSON.stringify({ query, variables }),
   });
-  const j = (await r.json()) as { data?: unknown; errors?: { message: string }[] };
+
+  const texto = await r.text();
+  let j: { data?: Record<string, unknown>; errors?: { message: string }[] };
+  try {
+    j = JSON.parse(texto);
+  } catch {
+    throw new Error(`monday devolvió una respuesta inesperada (${r.status}).`);
+  }
+
   if (j.errors?.length) throw new Error(j.errors[0].message);
-  return j.data;
+  return j.data ?? {};
 }
 
 /** Lee las claves ya existentes en el tablero, para no duplicar. */
@@ -47,21 +55,18 @@ async function clavesExistentes(): Promise<Map<string, string>> {
   let cursor: string | null = null;
 
   for (let vuelta = 0; vuelta < 10; vuelta += 1) {
-    const data = (await graphql(
+    const data = await graphql(
       cursor
         ? `query ($cursor: String) { boards(ids: [${TABLERO}]) { items_page(limit: 100, cursor: $cursor) { cursor items { id name column_values(ids: ["${COL.clave}"]) { id text } } } } }`
         : `query { boards(ids: [${TABLERO}]) { items_page(limit: 100) { cursor items { id name column_values(ids: ["${COL.clave}"]) { id text } } } } }`,
       cursor ? { cursor } : {}
-    )) as {
-      boards: {
-        items_page: {
-          cursor: string | null;
-          items: { id: string; name: string; column_values: { id: string; text: string }[] }[];
-        };
-      }[];
-    };
+    );
 
-    const pagina = data.boards[0]?.items_page;
+    const tableros = data.boards as
+      | { items_page: { cursor: string | null; items: { id: string; name: string; column_values: { id: string; text: string }[] }[] } }[]
+      | undefined;
+
+    const pagina = tableros?.[0]?.items_page;
     for (const item of pagina?.items ?? []) {
       const clave = item.column_values.find((v) => v.id === COL.clave)?.text;
       if (clave) mapa.set(clave, item.id);
@@ -74,7 +79,14 @@ async function clavesExistentes(): Promise<Map<string, string>> {
   return mapa;
 }
 
-/** Crea o actualiza un elemento por clave. Devuelve si lo creó. */
+/** Envía en lotes: monday corta si se le mandan muchas peticiones seguidas. */
+async function enLotes<T>(filas: T[], tamano: number, trabajo: (lote: T[]) => Promise<void>) {
+  for (let i = 0; i < filas.length; i += tamano) {
+    await trabajo(filas.slice(i, i + tamano));
+    if (i + tamano < filas.length) await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
 export async function sincronizarRonda(
   rondaId: string
 ): Promise<{ ok: true; creados: number; actualizados: number } | { ok: false; error: string }> {
@@ -88,10 +100,14 @@ export async function sincronizarRonda(
     .select("id, nombre, coach_nombre")
     .eq("ronda_id", rondaId);
 
-  const existentes = await clavesExistentes();
-  let creados = 0;
-  let actualizados = 0;
+  let existentes: Map<string, string>;
+  try {
+    existentes = await clavesExistentes();
+  } catch (e) {
+    return { ok: false, error: `monday: ${(e as Error).message}` };
+  }
 
+  const filas: Fila[] = [];
   for (const consejo of consejos ?? []) {
     const { data: resultados } = await db
       .from("relevancia_resultados")
@@ -99,43 +115,73 @@ export async function sincronizarRonda(
       .eq("consejo_id", consejo.id);
 
     for (const fila of resultados ?? []) {
-      const clave = `${ronda.periodo}|${consejo.nombre}|${fila.alumno_email}`;
-      const columnas = {
-        [COL.periodo]: ronda.periodo,
-        [COL.consejo]: consejo.nombre,
-        [COL.coach]: consejo.coach_nombre ?? "",
-        [COL.companeros]: fila.promedio_companeros,
-        [COL.notaCoach]: fila.nota_coach,
-        [COL.final]: fila.final,
-        [COL.clave]: clave,
-      };
-
-      const valores = JSON.stringify(columnas);
-      const idExistente = existentes.get(clave);
-
-      try {
-        if (idExistente) {
-          await graphql(
-            `mutation ($board: ID!, $item: ID!, $values: JSON!) {
-              change_multiple_column_values(board_id: $board, item_id: $item, column_values: $values) { id }
-            }`,
-            { board: TABLERO, item: idExistente, values: valores }
-          );
-          actualizados += 1;
-        } else {
-          const data = (await graphql(
-            `mutation ($board: ID!, $item: String!, $values: JSON!) {
-              create_item(board_id: $board, item_name: $item, column_values: $values) { id }
-            }`,
-            { board: TABLERO, item: fila.nombre, values: valores }
-          )) as { create_item: { id: string } };
-          existentes.set(clave, data.create_item.id);
-          creados += 1;
-        }
-      } catch (e) {
-        return { ok: false, error: `monday: ${(e as Error).message}` };
-      }
+      filas.push({
+        periodo: ronda.periodo,
+        consejo: consejo.nombre,
+        coach: consejo.coach_nombre ?? "",
+        nombre: fila.nombre,
+        companeros: fila.promedio_companeros,
+        notaCoach: fila.nota_coach,
+        final: fila.final,
+        clave: `${ronda.periodo}|${consejo.nombre}|${fila.alumno_email}`,
+      });
     }
+  }
+
+  let creados = 0;
+  let actualizados = 0;
+
+  try {
+    // Primero los que ya existen: se actualizan
+    const porActualizar = filas.filter((f) => existentes.has(f.clave));
+    const porCrear = filas.filter((f) => !existentes.has(f.clave));
+
+    await enLotes(porActualizar, 8, async (lote) => {
+      const partes = lote.map((f, i) => {
+        const id = existentes.get(f.clave);
+        const valores = JSON.stringify({
+          [COL.periodo]: f.periodo,
+          [COL.consejo]: f.consejo,
+          [COL.coach]: f.coach,
+          [COL.companeros]: f.companeros,
+          [COL.notaCoach]: f.notaCoach,
+          [COL.final]: f.final,
+          [COL.clave]: f.clave,
+        });
+        return `a${i}: change_multiple_column_values(board_id: ${TABLERO}, item_id: ${id}, column_values: ${JSON.stringify(valores)}) { id }`;
+      });
+
+      const data = await graphql(`mutation { ${partes.join(" ")} }`);
+      for (let i = 0; i < lote.length; i += 1) {
+        if (data[`a${i}`]) actualizados += 1;
+      }
+    });
+
+    await enLotes(porCrear, 8, async (lote) => {
+      const partes = lote.map((f, i) => {
+        const valores = JSON.stringify({
+          [COL.periodo]: f.periodo,
+          [COL.consejo]: f.consejo,
+          [COL.coach]: f.coach,
+          [COL.companeros]: f.companeros,
+          [COL.notaCoach]: f.notaCoach,
+          [COL.final]: f.final,
+          [COL.clave]: f.clave,
+        });
+        return `a${i}: create_item(board_id: ${TABLERO}, item_name: ${JSON.stringify(f.nombre)}, column_values: ${JSON.stringify(valores)}) { id }`;
+      });
+
+      const data = await graphql(`mutation { ${partes.join(" ")} }`);
+      for (let i = 0; i < lote.length; i += 1) {
+        const creado = data[`a${i}`] as { id: string } | undefined;
+        if (creado?.id) {
+          creados += 1;
+          existentes.set(lote[i].clave, creado.id);
+        }
+      }
+    });
+  } catch (e) {
+    return { ok: false, error: `monday: ${(e as Error).message} (guardados ${creados} de ${filas.length})` };
   }
 
   return { ok: true, creados, actualizados };
