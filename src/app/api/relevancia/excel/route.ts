@@ -109,7 +109,13 @@ export async function GET(req: Request) {
       hojaVotos.addRow([`Coach: ${consejo.coach_nombre ?? ""}`, "", `Periodo: ${ronda.nombre}`]);
       hojaVotos.addRow([]);
 
-      const encabezado = ["Quien califica", ...alumnos.map((a) => a.nombre), "¿Contestó?"];
+      const encabezado = [
+        "Quien califica",
+        ...alumnos.map((a) => a.nombre),
+        "Eligió como más relevante",
+        "Eligió como menos relevante",
+        "¿Contestó?",
+      ];
       const fila = hojaVotos.addRow(encabezado);
       fila.font = { bold: true };
 
@@ -117,37 +123,66 @@ export async function GET(req: Request) {
       const asistencia = coach?.asistencia ?? {};
       const hayAusente = alumnos.some((a) => asistencia[a.email.toLowerCase()] === false);
 
+      // Marca el 60 que cuenta como 80 cuando hubo ausente.
+      const celda = (valor: number | undefined, esPropia: boolean) => {
+        if (esPropia) return "—";
+        if (typeof valor !== "number") return 80;
+        if (hayAusente && valor === 60) return "60 *";
+        return valor;
+      };
+
+      const elegidos = (votos: Record<string, number> | undefined) => {
+        const lista = Object.entries(votos ?? {});
+        const mas = lista.find(([, v]) => v === 100);
+        const menos = lista.find(([, v]) => v === 60);
+        const nombreDe = (email: string) =>
+          alumnos.find((a) => a.email.toLowerCase() === email.toLowerCase())?.nombre ?? email;
+        return {
+          mas: mas ? nombreDe(mas[0]) : "—",
+          menos: menos ? nombreDe(menos[0]) : "—",
+        };
+      };
+
       for (const alumno of alumnos) {
         const email = alumno.email.toLowerCase();
         const resp = respuestas.find((r) => r.evaluador_email.toLowerCase() === email);
-        const fila_alumno = alumnos.map((otro) => {
-          const otroEmail = otro.email.toLowerCase();
-          if (otroEmail === email) return "—";
-          if (!resp) return 80; // no contestó: 80 a todos
-          const valor = resp.votos[otroEmail];
-          return typeof valor === "number" ? votoEfectivo(valor, hayAusente) : 80;
-        });
-        hojaVotos.addRow([alumno.nombre, ...fila_alumno, resp ? "Sí" : "No (cuenta como 80)"]);
+        const filaAlumno = alumnos.map((otro) =>
+          celda(resp?.votos?.[otro.email.toLowerCase()], otro.email.toLowerCase() === email)
+        );
+        const quien = elegidos(resp?.votos);
+        hojaVotos.addRow([
+          alumno.nombre,
+          ...filaAlumno,
+          resp ? quien.mas : "—",
+          resp ? quien.menos : "—",
+          resp ? "Sí" : "No (cuenta como 80)",
+        ]);
       }
 
-      const filaCoach = alumnos.map((otro) => {
-        const valor = coach?.votos?.[otro.email.toLowerCase()];
-        return typeof valor === "number" ? votoEfectivo(valor, hayAusente) : coach ? 80 : "—";
-      });
-      hojaVotos.addRow([`Coach: ${consejo.coach_nombre ?? ""}`, ...filaCoach, coach ? "Sí" : "No"]);
+      const filaCoach = alumnos.map((otro) => celda(coach?.votos?.[otro.email.toLowerCase()], false));
+      const quienCoach = elegidos(coach?.votos);
+      hojaVotos.addRow([
+        `Coach: ${consejo.coach_nombre ?? ""}`,
+        ...filaCoach,
+        coach ? quienCoach.mas : "—",
+        coach ? quienCoach.menos : "—",
+        coach ? "Sí" : "No",
+      ]);
 
       hojaVotos.addRow([]);
       if (hayAusente) {
         hojaVotos.addRow([
-          "Hubo ausente en este Consejo: el 60 de un presente cuenta como 80. El ausente tiene 60.",
+          "Hubo ausente en este Consejo: el 60 de un presente cuenta como 80 (marcado con *). El ausente tiene 60.",
         ]).font = { italic: true, color: { argb: "FF8A5300" } };
       }
       const filaAsist = ["Asistencia", ...alumnos.map((a) => (asistencia[a.email.toLowerCase()] === false ? "AUSENTE" : "presente"))];
       hojaVotos.addRow(filaAsist);
 
       hojaVotos.columns.forEach((col, i) => {
-        col.width = i === 0 ? 28 : 18;
+        col.width = i === 0 ? 28 : 16;
       });
+      hojaVotos.getColumn(alumnos.length + 2).width = 30;
+      hojaVotos.getColumn(alumnos.length + 3).width = 30;
       hojaVotos.getRow(1).font = { bold: true, size: 14 };
 
       // 2) La calificación final de ese Consejo
