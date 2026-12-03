@@ -400,7 +400,14 @@ export async function cerrarRonda(rondaId: string, usuarioId: string) {
     .eq("id", rondaId);
 }
 
-export type AvanceConsejo = { consejo: ConsejoRonda; alumnos: number; contestaron: number; coach: boolean };
+export type AvanceConsejo = {
+  consejo: ConsejoRonda;
+  alumnos: number;
+  contestaron: number;
+  coach: boolean;
+  asistencia: Record<string, boolean>;
+  asistenciaRegistrada: boolean;
+};
 
 /**
  * Avance de todas las rondas en dos consultas (no una por Consejo).
@@ -421,21 +428,32 @@ export async function avanceDeRondas(
   const consejos = (consejosData ?? []) as ConsejoRonda[];
   const ids = consejos.map((c) => c.id);
 
-  let respuestas: { consejo_id: string; rol: "alumno" | "coach"; votos: Record<string, number> }[] = [];
+  let respuestas: {
+    consejo_id: string;
+    rol: "alumno" | "coach";
+    votos: Record<string, number>;
+    asistencia: Record<string, boolean>;
+  }[] = [];
   if (ids.length) {
     const { data } = await db
       .from("relevancia_respuestas")
-      .select("consejo_id, rol, votos")
+      .select("consejo_id, rol, votos, asistencia")
       .in("consejo_id", ids);
-    respuestas = (data ?? []) as { consejo_id: string; rol: "alumno" | "coach"; votos: Record<string, number> }[];
+    respuestas = (data ?? []) as typeof respuestas;
   }
 
-  const porConsejo = new Map<string, { alumnos: number; coach: boolean }>();
+  const porConsejo = new Map<
+    string,
+    { alumnos: number; coach: boolean; asistencia: Record<string, boolean> }
+  >();
   for (const r of respuestas) {
-    const actual = porConsejo.get(r.consejo_id) ?? { alumnos: 0, coach: false };
+    const actual = porConsejo.get(r.consejo_id) ?? { alumnos: 0, coach: false, asistencia: {} };
     if (r.rol === "alumno") actual.alumnos += 1;
     // El coach "contestó" cuando ya calificó, no solo cuando pasó lista.
-    if (r.rol === "coach" && Object.keys(r.votos ?? {}).length > 0) actual.coach = true;
+    if (r.rol === "coach") {
+      if (Object.keys(r.votos ?? {}).length > 0) actual.coach = true;
+      actual.asistencia = r.asistencia ?? {};
+    }
     porConsejo.set(r.consejo_id, actual);
   }
 
@@ -445,12 +463,14 @@ export async function avanceDeRondas(
     const grupo = salida.get(consejo.ronda_id);
     if (!grupo) continue;
 
-    const dato = porConsejo.get(consejo.id) ?? { alumnos: 0, coach: false };
+    const dato = porConsejo.get(consejo.id) ?? { alumnos: 0, coach: false, asistencia: {} };
     grupo.avance.push({
       consejo,
       alumnos: (consejo.alumnos ?? []).length,
       contestaron: dato.alumnos,
       coach: dato.coach,
+      asistencia: dato.asistencia,
+      asistenciaRegistrada: Boolean(consejo.asistencia_en),
     });
 
     if (!dato.coach) grupo.faltan.push({ consejo: consejo.nombre, faltan: ["el coach"] });

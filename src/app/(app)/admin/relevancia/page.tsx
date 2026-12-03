@@ -4,6 +4,7 @@ import { avanceDeRondas, consejoAbierto, listarRondas, rondaAbierta } from "@/li
 import AccionesRelevancia from "@/componentes/AccionesRelevancia";
 import BotonActualizar from "@/componentes/BotonActualizar";
 import BotonCerrarConsejo from "@/componentes/BotonCerrarConsejo";
+import CorregirAsistencia from "@/componentes/CorregirAsistencia";
 import { usuarioDePagina } from "@/lib/sesion";
 
 export const instant = false;
@@ -68,7 +69,7 @@ export default async function Relevancia() {
             </p>
 
             <div className="mt-4 flex flex-col gap-2">
-              {avance.map(({ consejo, alumnos, contestaron, coach }) => (
+              {avance.map(({ consejo, alumnos, contestaron, coach, asistencia, asistenciaRegistrada }) => (
                 <div key={consejo.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--borde)] pb-2 last:border-0">
                   <div>
                     <strong>{consejo.nombre}</strong>
@@ -78,6 +79,14 @@ export default async function Relevancia() {
                     <span className="text-[var(--texto-suave)]">
                       alumnos {contestaron}/{alumnos} · coach {coach ? "✅" : "—"}
                     </span>
+                    {asistenciaRegistrada && !consejo.cerrada_en && (
+                      <CorregirAsistencia
+                        rondaId={ronda.id}
+                        consejoId={consejo.id}
+                        alumnos={consejo.alumnos ?? []}
+                        asistencia={asistencia}
+                      />
+                    )}
                     {consejo.cerrada_en ? (
                       <span className="etiqueta" style={{ background: "#eef1f6", color: "#44506a" }}>
                         Cerrado
