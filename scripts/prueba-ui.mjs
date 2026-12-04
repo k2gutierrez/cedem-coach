@@ -51,6 +51,36 @@ const anotar = (nombre, ok, detalle = "") => {
   console.log(`${ok ? "✓" : "✗"} ${nombre}${detalle ? ` — ${detalle}` : ""}`);
 };
 
+/** Espera a que el botón de guardar vuelva a estar activo. */
+async function esperarBotonListo(pagina, texto = /Guardar en el espacio/) {
+  await pagina.waitForFunction(
+    (patron) => {
+      const boton = [...document.querySelectorAll("button")].find((b) => new RegExp(patron).test(b.textContent || ""));
+      return Boolean(boton && !boton.disabled);
+    },
+    texto.source,
+    { timeout: 20000 }
+  );
+}
+
+/** Espera a que se cumpla una condición consultando la base. */
+async function esperarBase(consulta, timeout = 20000) {
+  const fin = Date.now() + timeout;
+  while (Date.now() < fin) {
+    const valor = await consulta();
+    if (valor) return valor;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return null;
+}
+
+/** Espera a que salga un aviso con cierto texto (no el de "guardando"). */
+async function esperarAviso(pagina, texto, timeout = 30000) {
+  const aviso = pagina.locator("[data-sonner-toast]", { hasText: texto }).first();
+  await aviso.waitFor({ timeout });
+  return (await aviso.innerText()).replace(/\n/g, " ");
+}
+
 /** Crea un coach de prueba con un alumno; devuelve todo lo necesario. */
 async function crearCoach() {
   const email = `prueba.ui${Date.now()}@cedem.test`;
@@ -135,31 +165,52 @@ async function pruebaAnexos(navegador) {
     // 1) Una nota
     await p.locator("#anexo-nota").fill("Acuerdo: revisar el plan de expansión antes de diciembre.");
     await p.getByRole("button", { name: /Guardar en el espacio/ }).click();
-    let aviso = p.locator("[data-sonner-toast]").first();
-    await aviso.waitFor({ timeout: 20000 });
-    const t1 = (await aviso.innerText()).replace(/\n/g, " ");
-    anotar("Anexos: guardar nota", /Guardado/.test(t1), t1);
+
+    const uno = await esperarBase(async () => {
+      const { count } = await db.from("anexos").select("*", { count: "exact", head: true }).eq("coach_id", datos.coachId);
+      return count === 1 ? count : null;
+    });
+    anotar("Anexos: guardar nota", uno === 1, "1 documento");
+    await esperarBotonListo(p);
 
     // 2) Un archivo, sin que se borre la nota
     await p.locator("#anexo-archivo").setInputFiles({
       name: "ficha.txt",
       mimeType: "text/plain",
-      buffer: Buffer.from("Ficha de observaciones: el alumno avanzó en la tarea 3 y pidió apoyo con el equipo comercial."),
+      buffer: Buffer.from(
+        "Ficha de observaciones del alumno. Avanzó en la tarea de aplicación 3 y pidió apoyo con el equipo comercial. " +
+          "Se acordó revisar el flujo de caja en la siguiente sesión y presentar el plan de contratación antes de diciembre. " +
+          "El alumno se comprometió a enviar el organigrama actualizado y las cifras del trimestre."
+      ),
     });
     await p.getByRole("button", { name: /Guardar en el espacio/ }).click();
-    await p.waitForTimeout(2500);
-    const t2 = (await p.locator("[data-sonner-toast]").first().innerText().catch(() => "")).replace(/\n/g, " ");
-    anotar("Anexos: guardar archivo", /Guardado/.test(t2), t2);
 
-    const { data: filas } = await db.from("anexos").select("nombre, origen, caracteres").eq("coach_id", datos.coachId);
-    anotar("Anexos: quedan dos, sin reemplazarse", filas?.length === 2, `${filas?.length ?? 0} guardados`);
-    anotar("Anexos: son uno de cada tipo", Boolean(filas?.some((f) => f.origen === "nota") && filas?.some((f) => f.origen === "archivo")), "");
+    const dos = await esperarBase(async () => {
+      const { count } = await db.from("anexos").select("*", { count: "exact", head: true }).eq("coach_id", datos.coachId);
+      return count === 2 ? count : null;
+    });
+    anotar("Anexos: guardar archivo sin borrar la nota", dos === 2, `${dos ?? "?"} documentos`);
 
-    const { count: fragmentos } = await db
-      .from("anexo_fragmentos")
-      .select("*", { count: "exact", head: true });
-    anotar("Anexos: se partieron en fragmentos", (fragmentos ?? 0) > 0, `${fragmentos} fragmentos`);
+    const { data: filas } = await db.from("anexos").select("nombre, origen").eq("coach_id", datos.coachId);
+    anotar(
+      "Anexos: queda uno de cada tipo",
+      Boolean(filas?.some((f) => f.origen === "nota") && filas?.some((f) => f.origen === "archivo")),
+      JSON.stringify(filas?.map((f) => f.origen))
+    );
 
+    const { data: propios } = await db.from("anexos").select("id").eq("coach_id", datos.coachId);
+    const ids = (propios ?? []).map((x) => x.id);
+    const { data: frags } = await db.from("anexo_fragmentos").select("embedding").in("anexo_id", ids);
+    anotar("Anexos: se partieron en fragmentos", (frags?.length ?? 0) >= 2, `${frags?.length} fragmentos`);
+
+    const conVector = (frags ?? []).filter((f) => f.embedding).length;
+    anotar(
+      "Anexos: con vector para el agente",
+      conVector === (frags?.length ?? 0) && conVector > 0,
+      `${conVector}/${frags?.length ?? 0}`
+    );
+
+    await p.waitForTimeout(1500);
     await p.screenshot({ path: `${CAPTURAS}/anexos.png` });
   } finally {
     await contexto.close();

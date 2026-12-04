@@ -303,6 +303,17 @@ export async function POST(req: Request) {
       : ["(sin resultados para esta pregunta)"]),
   ];
 
+  // Documentos y notas del coach: del alumno o del Consejo.
+  const anexos = await buscarAnexos(ultima, usuario.id, alumnoId ?? null, 5);
+  if (anexos.length) {
+    lineas.push("", "DOCUMENTOS Y NOTAS DEL COACH (fragmentos relevantes):");
+    for (const a of anexos) {
+      lineas.push(`— ${a.nombre}:`);
+      lineas.push(recortar(a.fragmento, 900));
+      lineas.push("");
+    }
+  }
+
   // Si el coach pide actualizar una sesión concreta, se detecta aquí mismo.
   const mencion = fechaMencionada(ultima);
   const sesionMencionada = mencion
@@ -358,17 +369,6 @@ export async function POST(req: Request) {
       for (const f of fragmentos) {
         lineas.push(`— Sesión del ${f.fecha}:`);
         lineas.push(f.texto);
-        lineas.push("");
-      }
-    }
-
-    // Documentos y notas que el coach subió (del alumno y del Consejo).
-    const anexos = await buscarAnexos(ultima, usuario.id, alumnoId ?? null, 5);
-    if (anexos.length) {
-      lineas.push("", "DOCUMENTOS Y NOTAS DEL COACH (fragmentos relevantes):");
-      for (const a of anexos) {
-        lineas.push(`— ${a.nombre}:`);
-        lineas.push(recortar(a.fragmento, 900));
         lineas.push("");
       }
     }
