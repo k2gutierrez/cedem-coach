@@ -81,21 +81,22 @@ export async function fragmentosDeTranscripcion(
 }
 
 /**
- * Para resumir una transcripción larga sin mandarla completa: principio, mitad
- * y final. Así el resumen cubre toda la conversación y no solo el arranque.
+ * Para resumir una transcripción larga sin mandarla completa. Se toman varios
+ * tramos repartidos a lo largo de toda la conversación (no solo principio,
+ * mitad y final), para que el resumen no se pierda lo que se dijo entre medias.
  */
-export function muestraTranscripcion(texto: string, maximo = 18000): string {
+export function muestraTranscripcion(texto: string, maximo = 18000, tramos = 8): string {
   const limpio = String(texto || "").trim();
   if (limpio.length <= maximo) return limpio;
 
-  const tercio = Math.floor(maximo / 3);
-  const mitad = Math.floor(limpio.length / 2 - tercio / 2);
+  const tamano = Math.floor(maximo / tramos);
+  const paso = Math.floor(limpio.length / tramos);
+  const partes: string[] = [];
 
-  return [
-    limpio.slice(0, tercio),
-    "\n\n[…continúa…]\n\n",
-    limpio.slice(mitad, mitad + tercio),
-    "\n\n[…continúa…]\n\n",
-    limpio.slice(-tercio),
-  ].join("");
+  for (let i = 0; i < tramos; i += 1) {
+    const inicio = i * paso;
+    partes.push(limpio.slice(inicio, inicio + tamano));
+  }
+
+  return partes.join("\n\n[…continúa…]\n\n");
 }

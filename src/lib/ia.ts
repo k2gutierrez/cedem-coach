@@ -21,6 +21,14 @@ export function modeloChat() {
   return process.env.OPENAI_MODELO_CHAT || "gpt-4.1";
 }
 
+/**
+ * Modelo de las minutas y el análisis de sesiones. Necesita más capacidad que
+ * el resto: leer una sesión completa y sacar acuerdos con detalle.
+ */
+export function modeloMinuta() {
+  return process.env.OPENAI_MODELO_MINUTA || "gpt-4.1";
+}
+
 export function iaConfigurada() {
   return Boolean(process.env.OPENAI_API_KEY);
 }

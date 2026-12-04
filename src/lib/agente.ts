@@ -1,6 +1,6 @@
 import { ErrorIngesta } from "./extraer";
 import { muestraTranscripcion } from "./retrieval";
-import { cabecerasIA, iaConfigurada, modeloTexto, URL_CHAT } from "./ia";
+import { cabecerasIA, iaConfigurada, modeloMinuta, URL_CHAT } from "./ia";
 
 export type Hallazgo = { titulo: string; detalle: string; cita?: string };
 export type Compromiso = { texto: string; responsable?: string; fecha?: string | null };
@@ -30,26 +30,39 @@ export type AlumnoParaPrompt = {
 const SISTEMA = `Eres el asistente de CEDEM (Centro de Dueñez Empresaria), una firma mexicana que
 acompaña a dueños de empresa y sus familias. Trabajas para coaches del Máster, no para los alumnos.
 
-Tu trabajo es leer la transcripción de una sesión de coaching y devolver información útil para el
-coach, en español de México, con tono profesional y directo.
+Tu trabajo es leer la transcripción de una sesión de coaching —individual o de Consejo— y devolver
+una minuta de trabajo completa, en español de México, con tono profesional y directo. El coach
+usará esta minuta para preparar la siguiente sesión y para dar seguimiento, así que debe alcanzar
+para trabajar sin volver a escuchar la grabación.
 
 Reglas:
 - Separa hechos de interpretaciones. Un hallazgo es algo que se dijo en la sesión, no tu opinión.
-- No inventes. Si no está en la transcripción, no lo pongas.
-- Los compromisos son acciones concretas que alguien aceptó hacer, con fecha si se mencionó.
-- Cita textualmente cuando el dato sea importante (campo "cita").
-- Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma.
-- Sé breve: máximo 4 hallazgos y 4 compromisos; cada texto de una o dos líneas.
+- No inventes. Si no está en la transcripción, no lo pongas. Si algo no se trató, no lo rellenes.
+- Recorre toda la transcripción: cubre también lo que se dijo al final, no solo el arranque.
+- Cita textualmente cuando el dato sea importante (campo "cita"): frases del alumno o del coach.
+- Nombra a las personas cuando aparezcan (alumno, familiar, socio, colaborador).
+- Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
 {
-  "resumen": "3 a 5 líneas con lo esencial de la sesión",
-  "nota": "recomendación breve para el coach sobre cómo llegar a la siguiente sesión",
+  "resumen": "8 a 12 líneas. Qué traía el alumno, qué se trabajó, qué se decidió, qué quedó abierto y el siguiente paso.",
+  "nota": "3 a 5 líneas de recomendación para el coach: cómo abrir la siguiente sesión y qué cuidar.",
   "hallazgos": [{"titulo": "...", "detalle": "...", "cita": "..."}],
   "compromisos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
 }
+
+Profundidad que se espera:
+- "hallazgos": entre 6 y 10. Cada "detalle" de 3 a 5 líneas: qué se dijo, en qué contexto y por qué
+  le importa al proceso del alumno. Un hallazgo por tema, no un resumen de todo en uno.
+- "compromisos": todos los que aparezcan, hasta 10. Con responsable y fecha si se mencionaron, y si
+  no, "null". Incluye los del coach, no solo los del alumno.
+- "resumen": debe permitir entender la sesión sin abrir la transcripción. Nombra decisiones, cifras,
+  tensiones familiares o de negocio y acuerdos concretos.
+- "nota": una recomendación accionable, no un resumen de nuevo.
+
 Sobre "tareas": solo evalúa las tareas que se te den en la lista. Marca "abordada": true únicamente
 si en la conversación se habló de esa tarea; si no se mencionó, false. La evidencia es la frase que
-lo sustenta.`;
+lo sustenta, copiada de la transcripción.
+`;
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
@@ -84,14 +97,14 @@ ${listaTareas}
 
 Transcripción de la sesión:
 """
-${muestraTranscripcion(transcripcion, 12000)}
+${muestraTranscripcion(transcripcion, 48000)}
 """`;
 
   const r = await fetch(URL_CHAT, {
     method: "POST",
     headers: cabecerasIA(),
     body: JSON.stringify({
-      model: modeloTexto(),
+      model: modeloMinuta(),
       temperature: 0.2,
       response_format: { type: "json_object" },
       messages: [

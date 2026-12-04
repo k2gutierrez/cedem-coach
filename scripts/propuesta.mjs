@@ -30,9 +30,12 @@ const PRECIO = {
 };
 
 const PRECIO_ALTO = { entrada: 2.5, salida: 10 }; // gpt-4o, para la cotización amplia
+// Las minutas usan un modelo más capaz que el resto: leen hasta 48,000 caracteres
+// de transcripción y devuelven entre 6 y 10 hallazgos con detalle.
+const PRECIO_MINUTA = { entrada: 2, salida: 8 }; // gpt-4.1
 
 const OPERACIONES = {
-  analisis: { nombre: "Análisis de una sesión", entrada: 3408, salida: 575 },
+  analisis: { nombre: "Análisis de una sesión", entrada: 12700, salida: 1600 },
   ajuste: { nombre: "Corrección de una minuta", entrada: 4500, salida: 800 },
   chat: { nombre: "Mensaje al agente", entrada: 5000, salida: 350 },
   consejo: { nombre: "Análisis de un Consejo", entrada: 6000, salida: 900 },
@@ -60,7 +63,10 @@ const VOLUMEN = {
 };
 
 const COSTO_MES = Object.fromEntries(
-  Object.entries(VOLUMEN).map(([clave, veces]) => [clave, veces * costoMXN(OPERACIONES[clave])])
+  Object.entries(VOLUMEN).map(([clave, veces]) => [
+    clave,
+    veces * costoUSD(OPERACIONES[clave], clave === "analisis" || clave === "consejo" ? PRECIO_MINUTA : PRECIO) * MXN_POR_USD,
+  ])
 );
 
 const TOTAL_IA = Object.values(COSTO_MES).reduce((a, b) => a + b, 0);
@@ -90,7 +96,10 @@ const TOTAL_ALTO = TOTAL_IA_ALTO + TOTAL_INFRA;
 const TOTAL = TOTAL_IA + TOTAL_INFRA;
 const TOTAL_3X = TOTAL_IA * 3 + TOTAL_INFRA;
 
-const costoPorSesion = costoMXN(OPERACIONES.analisis) + costoMXN(OPERACIONES.ajuste) + 6 * costoMXN(OPERACIONES.chat);
+const costoPorSesion =
+  costoUSD(OPERACIONES.analisis, PRECIO_MINUTA) * MXN_POR_USD +
+  costoMXN(OPERACIONES.ajuste) +
+  6 * costoMXN(OPERACIONES.chat);
 
 const sinRaros = (t) =>
   String(t)
@@ -295,18 +304,18 @@ seccion("2 · Qué cuesta cada operación");
 tabla(
   ["Operación", "Entrada", "Salida", "Costo"],
   [
-    ["Análisis de una sesión", "3,408", "575", mxn(costoMXN(OPERACIONES.analisis))],
-    ["Corrección de una minuta", "4,500", "800", mxn(costoMXN(OPERACIONES.ajuste))],
-    ["Mensaje al agente", "5,000", "350", mxn(costoMXN(OPERACIONES.chat))],
-    ["Análisis de un Consejo", "6,000", "900", mxn(costoMXN(OPERACIONES.consejo))],
-    ["Brief de contexto", "30,000", "3,000", mxn(costoMXN(OPERACIONES.brief))],
+    ["Análisis de una sesión", num(OPERACIONES.analisis.entrada), num(OPERACIONES.analisis.salida), mxn(costoUSD(OPERACIONES.analisis, PRECIO_MINUTA) * MXN_POR_USD)],
+    ["Corrección de una minuta", num(OPERACIONES.ajuste.entrada), num(OPERACIONES.ajuste.salida), mxn(costoMXN(OPERACIONES.ajuste))],
+    ["Mensaje al agente", num(OPERACIONES.chat.entrada), num(OPERACIONES.chat.salida), mxn(costoMXN(OPERACIONES.chat))],
+    ["Análisis de un Consejo", num(OPERACIONES.consejo.entrada), num(OPERACIONES.consejo.salida), mxn(costoUSD(OPERACIONES.consejo, PRECIO_MINUTA) * MXN_POR_USD)],
+    ["Brief de contexto", num(OPERACIONES.brief.entrada), num(OPERACIONES.brief.salida), mxn(costoMXN(OPERACIONES.brief))],
   ],
   [190, 100, 90, 100]
 );
-nota("Entrada y salida son tokens. Un token es más o menos tres cuartos de palabra; 12,000 caracteres de transcripción son unos 3,400 tokens.");
+nota("Entrada y salida son tokens. Un token es más o menos tres cuartos de palabra. Para la minuta se envían hasta 48,000 caracteres de transcripción (unos 13,000 tokens) y se reciben unos 1,600 de salida, con el modelo más capaz.");
 
 nota(
-  "Precios de referencia: OpenAI, gpt-4o-mini, 0.15 USD por millón de tokens de entrada y 0.60 por millón de salida. Tipo de cambio 18.4 MXN por dólar. La búsqueda web del brief se cobra aparte, por consulta."
+  "Precios de referencia: OpenAI. El chat, la corrección y el brief usan gpt-4o-mini (0.15 USD por millón de tokens de entrada y 0.60 de salida). Las minutas usan gpt-4.1 (2 USD de entrada y 8 de salida), porque leen la sesión completa y entregan el detalle que el coach necesita. Tipo de cambio 18.4 MXN por dólar. La búsqueda web del brief se cobra aparte, por consulta."
 );
 
 
@@ -328,7 +337,7 @@ tabla(
 escribir(`Total de inteligencia artificial: ${mxn(TOTAL_IA)} MXN al mes.`, { font: negrita, color: VERDE });
 salto(8);
 
-escribir("Dos cotizaciones, según el modelo que se elija", { size: 10.5, font: negrita, color: AZUL });
+escribir("Dos cotizaciones para el chat, según el modelo que se elija", { size: 10.5, font: negrita, color: AZUL });
 salto(3);
 tabla(
   ["Modelo", "IA al mes", "Total con infraestructura"],
@@ -567,7 +576,7 @@ nota(
 
 seccion("10 · Lo que pedimos");
 vinetas([
-  "Un presupuesto mensual de $1,000 MXN que cubre inteligencia artificial, hosting en Amplify, la base de datos con respaldo diario y el mantenimiento evolutivo del sistema. El cálculo de este documento da alrededor de $765 MXN; el resto es margen para meses con más uso, más tráfico o mejoras adicionales.",
+  "Un presupuesto mensual de $1,000 MXN que cubre inteligencia artificial, hosting en Amplify, la base de datos con respaldo diario y el mantenimiento evolutivo del sistema. El cálculo de este documento da alrededor de $795 MXN; el resto es margen para meses con más uso, más tráfico o mejoras adicionales.",
   "Un subdominio de cedem.com.mx. Si no está disponible en GoDaddy, se puede registrar un dominio directo en AWS, con un costo anual aproximado de 30 a 60 USD.",
 ]);
 
