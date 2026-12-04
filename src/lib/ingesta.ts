@@ -190,7 +190,7 @@ export async function analizarGuardada({
 }): Promise<{ ok: true; sesionId: string; alumnoId: string | null; resumen: string } | Fallo> {
   const { data: sesion } = await db
     .from("sesiones")
-    .select("id, coach_id, alumno_id, tipo, fecha, transcripcion, resumen_ejecutivo, alumnos(id, nombre, empresa, reto, etapa)")
+    .select("id, coach_id, alumno_id, tipo, fecha, duracion_min, transcripcion, resumen_ejecutivo, alumnos(id, nombre, empresa, reto, etapa)")
     .eq("id", sesionId)
     .maybeSingle();
 
@@ -225,6 +225,7 @@ export async function analizarGuardada({
     analisis = await analizarSesion({
       transcripcion: sesion.transcripcion,
       alumno: contextoAlumno,
+      duracionMin: sesion.duracion_min,
       tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo, asignatura: (t as { asignatura?: string }).asignatura })),
     });
   } catch (e) {

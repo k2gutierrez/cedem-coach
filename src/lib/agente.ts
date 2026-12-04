@@ -57,14 +57,19 @@ Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
 }
 
-Profundidad que se espera:
-- "hallazgos": entre 6 y 10. Cada "detalle" de 3 a 5 líneas: qué se dijo, con qué contexto y por qué
+Profundidad que se espera (ajústala a lo que duró la sesión):
+- Sesión de una hora: 6 a 8 hallazgos, resumen de 8 a 10 líneas.
+- Sesión de hora y media o más, o de Consejo: 10 a 14 hallazgos, resumen de 12 a 18 líneas. La minuta
+  de una sesión larga no puede caber en lo mismo que una corta.
+- Cada "detalle" de 4 a 6 líneas: qué se dijo, con qué contexto, con qué cifras o nombres y por qué
   le importa al proceso del alumno. Un tema por hallazgo, no todo en uno.
 - "seguimiento" de cada hallazgo: una o dos líneas con lo que hay que revisar o preguntar en la
   siguiente sesión sobre ese tema.
-- "acuerdos": todos los que aparezcan, hasta 10. Acción concreta, quién la ejecuta y fecha promesa
+- "acuerdos": todos los que aparezcan, hasta 12. Acción concreta, quién la ejecuta y fecha promesa
   si se dijo. Incluye los acuerdos del coach, no solo los del alumno.
-- "conclusiones": el cierre de la minuta, no un resumen repetido.
+- "conclusiones": 5 a 8 líneas, el cierre de la minuta, no un resumen repetido.
+- Si la sesión fue larga y con varios temas, es mejor una minuta extensa que una corta que omita
+  asuntos. No recortes por brevedad.
 
 Sobre "tareas": evalúa únicamente las tareas de aplicación que se te den en la lista. Marca
 "abordada": true solo si en la conversación se habló de esa tarea; si no se mencionó, false. La
@@ -79,8 +84,10 @@ export async function analizarSesion({
   transcripcion,
   alumno,
   tareas,
+  duracionMin,
 }: {
   transcripcion: string;
+  duracionMin?: number | null;
   alumno: AlumnoParaPrompt;
   tareas: { id: string; titulo: string; asignatura?: string | null }[];
 }): Promise<Analisis> {
@@ -107,7 +114,9 @@ export async function analizarSesion({
     marco = "";
   }
 
+  const duracion = duracionMin && duracionMin > 0 ? duracionMin : null;
   const usuario = `Fecha de hoy: ${hoyISO()}
+Duración de la sesión: ${duracion ? `${duracion} minutos` : "no registrada"}
 
 Alumno: ${alumno.nombre}
 ${alumno.empresa ? `Empresa: ${alumno.empresa}` : ""}

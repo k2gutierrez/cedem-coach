@@ -193,12 +193,14 @@ export async function POST(req: Request) {
         .order("fecha", { ascending: true })
         .limit(30));
 
-  const [{ data: alumnos }, { data: sesiones }, material] = await Promise.all([
+  const [{ data: alumnos }, { data: sesiones }, material, { data: plantillasData }] = await Promise.all([
     consultaAlumnos,
     consultaSesiones,
     buscarMaterial(ultima),
+    db.from("plantillas").select("nombre, descripcion").eq("activo", true).order("creado_en", { ascending: false }).limit(30),
   ]);
 
+  const plantillas = (plantillasData ?? []) as { nombre: string; descripcion: string | null }[];
   const idsSesiones = (sesiones ?? []).map((s) => s.id).filter(Boolean);
 
   const [{ data: hallazgos }, { data: compromisos }] = await Promise.all([
@@ -291,6 +293,11 @@ export async function POST(req: Request) {
           }${resumen ? `: ${recortar(resumen, 320)}` : " (sin resumen todavía)"}`;
         })
       : ["(sin consejos registrados)"]),
+    "",
+    "PLANTILLAS Y FORMATOS DISPONIBLES (los cargó la coordinación):",
+    ...(plantillas.length
+      ? plantillas.map((p) => `- ${p.nombre}${p.descripcion ? `: ${recortar(p.descripcion, 180)}` : ""}`)
+      : ["(sin plantillas cargadas)"]),
     "",
     "ÍNDICE DE MATERIAL DE LA FIRMA (lo que existe, aunque no se haya recuperado):",
     ...((materialIndice ?? []).length
