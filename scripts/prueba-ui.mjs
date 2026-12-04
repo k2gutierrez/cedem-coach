@@ -122,6 +122,52 @@ async function pruebaAgenda(navegador) {
   }
 }
 
+async function pruebaAnexos(navegador) {
+  const datos = await crearCoach();
+  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 1000 } });
+  await contexto.addCookies([{ name: "cedem_sesion", value: datos.token, domain: new URL(URL_APP).hostname, path: "/" }]);
+  const p = await contexto.newPage();
+
+  try {
+    await p.goto(`${URL_APP}/alumnos/${datos.alumnoId}`, { waitUntil: "networkidle" });
+    await p.locator("summary", { hasText: "Documentos y notas del alumno" }).first().click();
+
+    // 1) Una nota
+    await p.locator("#anexo-nota").fill("Acuerdo: revisar el plan de expansión antes de diciembre.");
+    await p.getByRole("button", { name: /Guardar en el espacio/ }).click();
+    let aviso = p.locator("[data-sonner-toast]").first();
+    await aviso.waitFor({ timeout: 20000 });
+    const t1 = (await aviso.innerText()).replace(/\n/g, " ");
+    anotar("Anexos: guardar nota", /Guardado/.test(t1), t1);
+
+    // 2) Un archivo, sin que se borre la nota
+    await p.locator("#anexo-archivo").setInputFiles({
+      name: "ficha.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("Ficha de observaciones: el alumno avanzó en la tarea 3 y pidió apoyo con el equipo comercial."),
+    });
+    await p.getByRole("button", { name: /Guardar en el espacio/ }).click();
+    await p.waitForTimeout(2500);
+    const t2 = (await p.locator("[data-sonner-toast]").first().innerText().catch(() => "")).replace(/\n/g, " ");
+    anotar("Anexos: guardar archivo", /Guardado/.test(t2), t2);
+
+    const { data: filas } = await db.from("anexos").select("nombre, origen, caracteres").eq("coach_id", datos.coachId);
+    anotar("Anexos: quedan dos, sin reemplazarse", filas?.length === 2, `${filas?.length ?? 0} guardados`);
+    anotar("Anexos: son uno de cada tipo", Boolean(filas?.some((f) => f.origen === "nota") && filas?.some((f) => f.origen === "archivo")), "");
+
+    const { count: fragmentos } = await db
+      .from("anexo_fragmentos")
+      .select("*", { count: "exact", head: true });
+    anotar("Anexos: se partieron en fragmentos", (fragmentos ?? 0) > 0, `${fragmentos} fragmentos`);
+
+    await p.screenshot({ path: `${CAPTURAS}/anexos.png` });
+  } finally {
+    await contexto.close();
+    await db.from("anexos").delete().eq("coach_id", datos.coachId);
+    await borrarCoach(datos);
+  }
+}
+
 async function pruebaRelevancia(navegador) {
   // Ronda de prueba con un Consejo de tres alumnos
   const { data: admin } = await db.from("coaches").select("id").eq("email", "lespinoza@cedem.com.mx").maybeSingle();
@@ -197,6 +243,7 @@ const navegador = await chromium.launch({ executablePath: CHROME, headless: true
 
 try {
   if (!SOLO || SOLO === "agenda") await pruebaAgenda(navegador);
+  if (!SOLO || SOLO === "anexos") await pruebaAnexos(navegador);
   if (!SOLO || SOLO === "relevancia") await pruebaRelevancia(navegador);
 } catch (e) {
   anotar("Error inesperado", false, String(e).slice(0, 300));

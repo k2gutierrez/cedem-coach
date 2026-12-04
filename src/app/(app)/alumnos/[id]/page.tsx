@@ -5,6 +5,7 @@ import AplicarChat from "@/componentes/AplicarChat";
 import Chat from "@/componentes/Chat";
 import AnalizadorPendiente from "@/componentes/AnalizadorPendiente";
 import AgendaMultiple from "@/componentes/AgendaMultiple";
+import Anexos from "@/componentes/Anexos";
 import BriefInvestigacion from "@/componentes/BriefInvestigacion";
 import GeneradorDocumento from "@/componentes/GeneradorDocumento";
 import { listarPlantillas } from "@/lib/plantillas";
@@ -106,6 +107,12 @@ export default async function FichaAlumno({
       />
 
       <FormularioAlumnoEdicion alumno={alumno} />
+
+      <Anexos
+        alumnoId={alumno.id}
+        titulo="Documentos y notas del alumno"
+        ayuda="Sube fichas, observaciones o cualquier documento que el agente deba conocer de este alumno. Puedes subir varios: no se reemplazan entre sí."
+      />
 
       <AgendaMultiple
         tipo="individual"
