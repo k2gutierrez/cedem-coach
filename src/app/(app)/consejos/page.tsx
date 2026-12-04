@@ -134,6 +134,7 @@ export default async function Consejo() {
                 >
                   Minuta Word
                 </a>
+                {c.estado === "realizada" && <BotonReanalizar sesionId={c.id} />}
               </div>
 
               <AccionesSesion
