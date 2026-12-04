@@ -33,5 +33,6 @@ Funciones de búsqueda: `buscar_anexos` (por significado) y `buscar_anexos_texto
 
 - **No reemplaza**: subir dos veces el mismo archivo crea dos registros. Se borra a mano
   desde la lista.
-- Las **sesiones** siguen aceptando un archivo cada una: si se sube otro para el mismo
-  alumno y fecha, la app pregunta si se quiere reemplazar la transcripción.
+- Las **sesiones acumulan**: si se sube otro archivo para el mismo alumno y fecha, el
+  texto se **suma** al anterior y el archivo queda como anexo de esa sesión, con sus
+  vectores.

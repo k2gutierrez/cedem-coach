@@ -82,22 +82,27 @@ export async function guardarArchivo({
       .limit(1)
       .maybeSingle();
 
-    if (yaExiste) {
-      if (!reemplazar) {
-        return {
-          ok: false,
-          codigo: "duplicada",
-          error: "Ya hay una sesión de este alumno en esa fecha. ¿Quieres reemplazarla?",
-        };
-      }
-      idPrevia = yaExiste.id;
-    }
+    if (yaExiste) idPrevia = yaExiste.id;
   }
 
   let fechaFinal = fecha;
   if (idPrevia) {
     const { data: original } = await db.from("sesiones").select("fecha").eq("id", idPrevia).maybeSingle();
     if (original?.fecha) fechaFinal = original.fecha;
+  }
+
+  // Si la sesión ya tenía transcripción, el nuevo archivo se suma.
+  let acumulada: string | null = null;
+  if (idPrevia && !reemplazar) {
+    const { data: anterior } = await db
+      .from("sesiones")
+      .select("transcripcion, titulo")
+      .eq("id", idPrevia)
+      .maybeSingle();
+    const previo = (anterior?.transcripcion ?? "").trim();
+    if (previo) {
+      acumulada = `${previo}\n\n--- ${leido.tipo.toUpperCase()} · ${archivo.name} ---\n\n${leido.texto}`;
+    }
   }
 
   const datos = {
@@ -108,7 +113,7 @@ export async function guardarArchivo({
     fecha: fechaFinal,
     titulo: esConsejo ? "Consejo" : `Sesión con ${alumno!.nombre}`,
     estado: "realizada",
-    transcripcion: leido.texto,
+    transcripcion: acumulada ?? leido.texto,
     entrada_tipo: leido.tipo,
   };
 
@@ -129,13 +134,47 @@ export async function guardarArchivo({
       console.error("[ingesta] guardar:", error);
       return { ok: false, error: "No se pudo guardar. Intenta de nuevo.", codigo: "guardado" };
     }
+    await guardarComoAnexo({ usuario, sesionId: previa.id, alumnoId: esConsejo ? null : alumnoId, archivo, texto: leido.texto, coachId: datos.coach_id });
     return { ok: true, sesionId: previa.id, alumnoId: esConsejo ? null : alumnoId, caracteres: leido.caracteres };
   }
 
   const { data: creada, error } = await db.from("sesiones").insert(datos).select("id").single();
   if (error || !creada) return { ok: false, error: `No se pudo guardar: ${error?.message}`, codigo: "guardado" };
 
+  await guardarComoAnexo({ usuario, sesionId: creada.id, alumnoId: esConsejo ? null : alumnoId, archivo, texto: leido.texto, coachId: datos.coach_id });
   return { ok: true, sesionId: creada.id, alumnoId: esConsejo ? null : alumnoId, caracteres: leido.caracteres };
+}
+
+/** Cada archivo de sesión se guarda además como anexo: queda el rastro y sus vectores. */
+async function guardarComoAnexo({
+  usuario,
+  sesionId,
+  alumnoId,
+  archivo,
+  texto,
+  coachId,
+}: {
+  usuario: Usuario;
+  sesionId: string;
+  alumnoId: string | null;
+  archivo: File;
+  texto: string;
+  coachId: string;
+}) {
+  try {
+    const { crearAnexo } = await import("./anexos");
+    await crearAnexo({
+      coachId,
+      creadoPor: usuario.id,
+      alumnoId,
+      sesionId,
+      nombre: archivo.name,
+      texto,
+      archivo: null, // el binario ya está en el bucket de la sesión
+    });
+  } catch (e) {
+    console.error("[ingesta] no se pudo guardar el anexo de la sesión:", e);
+  }
 }
 
 /**

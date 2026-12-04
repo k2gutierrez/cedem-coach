@@ -150,14 +150,7 @@ export default function FormularioSubida({
           fecha,
         };
 
-        let r = await procesar(cuerpo, true);
-        if (!r.ok && r.codigo === "duplicada") {
-          if (!confirm("Ya hay una sesión de este alumno en esa fecha. ¿Reemplazarla?")) {
-            setFase("inicio");
-            return;
-          }
-          r = await procesar(cuerpo, true, true);
-        }
+        const r = await procesar(cuerpo, true);
         if (!r.ok) {
           setFase("inicio");
           return setError(r.datos.error || "No se pudo procesar el archivo.");
@@ -176,14 +169,7 @@ export default function FormularioSubida({
         return datos;
       };
 
-      let r = await procesar(armar(), false);
-      if (!r.ok && r.codigo === "duplicada") {
-        if (!confirm("Ya hay una sesión de este alumno en esa fecha. ¿Reemplazarla?")) {
-          setFase("inicio");
-          return;
-        }
-        r = await procesar(armar(), false, true);
-      }
+      const r = await procesar(armar(), false);
       if (!r.ok) {
         setFase("inicio");
         return setError(r.datos.error || "No se pudo procesar el archivo.");
@@ -290,6 +276,10 @@ export default function FormularioSubida({
         }}
       >
         <div className="text-lg font-bold">Arrastra aquí el archivo de la sesión</div>
+        <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--texto-suave)]">
+          Si subes otro archivo para la misma sesión, se <strong>suma</strong> al anterior: no lo
+          reemplaza.
+        </p>
         <p className="mx-auto mt-1 max-w-xl text-sm text-[var(--texto-suave)]">
           Transcripción de Zoom (.vtt o .txt), PDF, Word, audio o foto de tus notas. Hasta 50 MB: los
           archivos grandes se suben directo y se procesan solos.
