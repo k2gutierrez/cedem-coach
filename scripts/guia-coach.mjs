@@ -1,9 +1,18 @@
 #!/usr/bin/env node
-/** Guía de uso para coach. node scripts/guia-coach.mjs */
+/**
+ * Guía de uso para coach.
+ *
+ *   node scripts/guia-coach.mjs                                  → versión genérica
+ *   node scripts/guia-coach.mjs --nombre "José Carlos Esquer"    → personalizada
+ */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+
+const argumentos = process.argv.slice(2);
+const indice = argumentos.indexOf("--nombre");
+const NOMBRE = indice >= 0 ? argumentos[indice + 1] : "";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, "..");
@@ -114,10 +123,12 @@ pagina.drawImage(logo, { x: MARGEN, y: ALTO - 114, width: 110, height: (110 * 17
 
 y = ALTO - 178;
 titulo("Guía de uso para coach", { size: 23 });
-escribir("José Carlos Esquer Aguirre", { size: 12, color: GRIS });
+escribir(NOMBRE || "Para los coaches del programa", { size: 12, color: GRIS });
 salto(12);
 escribir(
-  "Esta guía reúne lo nuevo de la plataforma y el orden en que conviene usarla. Está pensada para el día a día: agendar, subir, consultar y cerrar."
+  NOMBRE
+    ? "Esta guía reúne lo nuevo de la plataforma y el orden en que conviene usarla. Está pensada para el día a día: agendar, subir, consultar y cerrar."
+    : "Esta guía reúne lo nuevo de la plataforma y el orden en que conviene usarla en el día a día: agendar, subir, consultar y cerrar. Sirve igual para cualquier coach del programa."
 );
 
 seccion("1 · Lo que cambió");
@@ -208,5 +219,8 @@ escribir("¿Quién ve mis notas?", { size: 10.5, font: negrita });
 escribir("Tú y coordinación. El agente las usa para responderte a ti.");
 
 pie();
-fs.writeFileSync(path.join(RAIZ, "docs", "guia-coach-jose-carlos.pdf"), await pdf.save());
-console.log(`guia-coach-jose-carlos.pdf · ${pdf.getPageCount()} páginas`);
+const archivo = NOMBRE
+  ? `guia-coach-${NOMBRE.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.pdf`
+  : "guia-coach.pdf";
+fs.writeFileSync(path.join(RAIZ, "docs", archivo), await pdf.save());
+console.log(`${archivo} · ${pdf.getPageCount()} páginas`);
