@@ -72,7 +72,7 @@ export default function AgendaMultiple({
                 />
               </div>
               <div className="campo">
-                <label htmlFor={`hora-${i}`}>Hora</label>
+                <label htmlFor={`hora-${i}`}>Hora (CDMX)</label>
                 <input
                   id={`hora-${i}`}
                   type="time"

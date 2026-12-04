@@ -1,3 +1,18 @@
+/** Todos los horarios del programa se manejan en hora de la Ciudad de México. */
+const ZONA = "America/Mexico_City";
+
+const VTIMEZONE = [
+  "BEGIN:VTIMEZONE",
+  `TZID:${ZONA}`,
+  "BEGIN:STANDARD",
+  "DTSTART:19700101T000000",
+  "TZOFFSETFROM:-0600",
+  "TZOFFSETTO:-0600",
+  "TZNAME:CST",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
 export type EventoCalendario = {
   id: string;
   titulo: string;
@@ -41,11 +56,12 @@ export function construirICS(evento: EventoCalendario): string {
     "PRODID:-//CEDEM//Coach//ES",
     "CALSCALE:GREGORIAN",
     "METHOD:REQUEST",
+    ...VTIMEZONE,
     "BEGIN:VEVENT",
     `UID:${evento.id}@cedem.com.mx`,
     `DTSTAMP:${ahora}`,
-    `DTSTART:${inicio}`,
-    `DTEND:${fin}`,
+    `DTSTART;TZID=${ZONA}:${inicio}`,
+    `DTEND;TZID=${ZONA}:${fin}`,
     `SUMMARY:${escapar(evento.titulo)}`,
   ];
 
@@ -94,8 +110,8 @@ export function construirCalendario(eventos: EventoCalendario[], nombreCalendari
       "BEGIN:VEVENT",
       `UID:${evento.id}@cedem.com.mx`,
       `DTSTAMP:${ahora}`,
-      `DTSTART:${inicio}`,
-      `DTEND:${fin}`,
+      `DTSTART;TZID=${ZONA}:${inicio}`,
+      `DTEND;TZID=${ZONA}:${fin}`,
       `SUMMARY:${escapar(evento.titulo)}`,
     ];
     if (evento.descripcion) lineas.push(`DESCRIPTION:${escapar(evento.descripcion)}`);
@@ -108,6 +124,7 @@ export function construirCalendario(eventos: EventoCalendario[], nombreCalendari
   });
 
   const todas = [
+    ...VTIMEZONE,
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//CEDEM//Coach//ES",
