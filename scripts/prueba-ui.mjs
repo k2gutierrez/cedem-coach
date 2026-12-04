@@ -198,16 +198,22 @@ async function pruebaAnexos(navegador) {
       JSON.stringify(filas?.map((f) => f.origen))
     );
 
-    const { data: propios } = await db.from("anexos").select("id").eq("coach_id", datos.coachId);
-    const ids = (propios ?? []).map((x) => x.id);
-    const { data: frags } = await db.from("anexo_fragmentos").select("embedding").in("anexo_id", ids);
-    anotar("Anexos: se partieron en fragmentos", (frags?.length ?? 0) >= 2, `${frags?.length} fragmentos`);
+    // Los vectores se generan después de guardar: se espera a que estén todos.
+    const listos = await esperarBase(async () => {
+      const { data: propios } = await db.from("anexos").select("id").eq("coach_id", datos.coachId);
+      const ids = (propios ?? []).map((x) => x.id);
+      if (!ids.length) return null;
+      const { data: frags } = await db.from("anexo_fragmentos").select("embedding").in("anexo_id", ids);
+      if (!frags?.length) return null;
+      const conVector = frags.filter((f) => f.embedding).length;
+      return conVector === frags.length ? { total: frags.length, conVector } : null;
+    });
 
-    const conVector = (frags ?? []).filter((f) => f.embedding).length;
+    anotar("Anexos: se partieron en fragmentos", Boolean(listos && listos.total >= 2), `${listos?.total ?? 0} fragmentos`);
     anotar(
       "Anexos: con vector para el agente",
-      conVector === (frags?.length ?? 0) && conVector > 0,
-      `${conVector}/${frags?.length ?? 0}`
+      Boolean(listos && listos.conVector > 0),
+      `${listos?.conVector ?? 0}/${listos?.total ?? 0}`
     );
 
     await p.waitForTimeout(1500);
