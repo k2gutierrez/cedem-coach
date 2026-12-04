@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun } from "docx";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, Table, TableRow, TableCell, WidthType, ShadingType } from "docx";
 import PptxGenJS from "pptxgenjs";
 import { LOGO_MIEEF } from "./logo";
 
@@ -197,14 +197,73 @@ export async function minutaPDF({
 
   if (compromisos.length) {
     seccion("Acuerdos");
-    compromisos.forEach((c) => {
-      texto(`• ${c.texto}`, { size: 10.5 });
-      const quien = [c.responsable, c.fecha ? `fecha promesa: ${fechaBonita(c.fecha)}` : ""]
-        .filter(Boolean)
-        .join(" · ");
-      if (quien) texto(`   ${quien}`, { size: 9.5, color: GRIS });
+
+    // Tabla: acuerdo, responsable y fecha promesa.
+    const anchos = [UTIL * 0.56, UTIL * 0.24, UTIL * 0.2];
+    const size = 9.5;
+    const alto = size * 1.35;
+    const relleno = 6;
+    const encabezado = ["Acuerdo", "Responsable", "Fecha promesa"];
+
+    const partir = (cadena: string, ancho: number) => {
+      const palabras = aWinAnsi(String(cadena || "")).split(/\s+/).filter(Boolean);
+      const lineas: string[] = [];
+      let actual = "";
+      for (const palabra of palabras) {
+        const prueba = actual ? `${actual} ${palabra}` : palabra;
+        if (negrita.widthOfTextAtSize(prueba, size) > ancho - relleno * 2 && actual) {
+          lineas.push(actual);
+          actual = palabra;
+        } else {
+          actual = prueba;
+        }
+      }
+      if (actual) lineas.push(actual);
+      return lineas.length ? lineas : ["—"];
+    };
+
+    const fila = (celdas: string[], esEncabezado: boolean) => {
+      const lineas = celdas.map((c, i) => partir(c, anchos[i]));
+      const altoFila = Math.max(...lineas.map((l) => l.length)) * alto + relleno * 2;
+
+      // Si la fila no cabe, se abre página y se repite el encabezado.
+      if (y - altoFila < MARGEN) {
+        nuevaPagina();
+        if (!esEncabezado) fila(encabezado, true);
+      }
+
+      let x = MARGEN;
+      for (let i = 0; i < celdas.length; i += 1) {
+        pagina.drawRectangle({
+          x,
+          y: y - altoFila,
+          width: anchos[i],
+          height: altoFila,
+          color: esEncabezado ? rgb(0.92, 0.95, 0.99) : rgb(1, 1, 1),
+          borderColor: rgb(0.82, 0.85, 0.9),
+          borderWidth: 0.6,
+        });
+        let ly = y - relleno - size;
+        for (const linea of lineas[i]) {
+          pagina.drawText(linea, {
+            x: x + relleno,
+            y: ly,
+            size,
+            font: esEncabezado ? negrita : normal,
+            color: esEncabezado ? AZUL : NEGRO,
+          });
+          ly -= alto;
+        }
+        x += anchos[i];
+      }
+      y -= altoFila;
+    };
+
+    fila(encabezado, true);
+    compromisos.forEach((c, i) => {
+      fila([c.texto, c.responsable || "—", c.fecha ? fechaBonita(c.fecha) : "—"], false);
+      if (i === compromisos.length - 1) y -= 8;
     });
-    y -= 8;
   }
 
   if (tareas.length) {
@@ -257,7 +316,7 @@ export async function fichaDOCX({
   const titulo = (t: string) =>
     new Paragraph({ text: t, heading: HeadingLevel.HEADING_2, spacing: { before: 260, after: 100 } });
 
-  const cuerpo: Paragraph[] = [
+  const cuerpo: (Paragraph | Table)[] = [
     new Paragraph({
       children: [
         new ImageRun({
@@ -470,7 +529,7 @@ export async function minutaDOCX({
   const titulo = (t: string) =>
     new Paragraph({ text: t, heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 100 } });
 
-  const cuerpo: Paragraph[] = [
+  const cuerpo: (Paragraph | Table)[] = [
     new Paragraph({
       children: [
         new ImageRun({
@@ -537,13 +596,37 @@ export async function minutaDOCX({
 
   if (compromisos.length) {
     cuerpo.push(titulo("Acuerdos"));
-    for (const c of compromisos) {
-      cuerpo.push(new Paragraph({ text: `• ${c.texto}`, spacing: { after: 60 } }));
-      const quien = [c.responsable, c.fecha ? `fecha promesa: ${fechaBonita(c.fecha)}` : ""]
-        .filter(Boolean)
-        .join(" · ");
-      if (quien) cuerpo.push(new Paragraph({ children: [new TextRun({ text: quien, size: 18, color: "555F70" })] }));
-    }
+
+    const celda = (texto: string, encabezado = false) =>
+      new TableCell({
+        shading: encabezado ? { type: ShadingType.CLEAR, fill: "EAF1FA" } : undefined,
+        children: [
+          new Paragraph({
+            children: [
+              new TextRun({ text: texto || "—", bold: encabezado, size: encabezado ? 20 : 19, color: encabezado ? "0B2F6B" : "1A2233" }),
+            ],
+          }),
+        ],
+      });
+
+    cuerpo.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({ children: [celda("Acuerdo", true), celda("Responsable", true), celda("Fecha promesa", true)] }),
+          ...compromisos.map(
+            (c) =>
+              new TableRow({
+                children: [
+                  celda(c.texto),
+                  celda(c.responsable || "—"),
+                  celda(c.fecha ? fechaBonita(c.fecha) : "—"),
+                ],
+              })
+          ),
+        ],
+      })
+    );
   }
 
   if (sesion.conclusiones) {
@@ -586,7 +669,7 @@ export async function fichaCortaDOCX({
   const abiertos = compromisos.filter((c) => c.estado !== "cumplido");
   const cumplidos = compromisos.filter((c) => c.estado === "cumplido");
 
-  const cuerpo: Paragraph[] = [
+  const cuerpo: (Paragraph | Table)[] = [
     new Paragraph({
       children: [
         new ImageRun({

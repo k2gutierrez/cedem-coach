@@ -31,11 +31,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "formato_no_valido" }, { status: 400 });
   }
 
-  const { data: sesion } = await db
-    .from("sesiones")
-    .select("id, fecha, titulo, tipo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, asistentes, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)")
-    .eq("id", id)
-    .maybeSingle();
+  const CAMPOS =
+    "id, fecha, titulo, tipo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, asistentes, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)";
+
+  // Si la columna de asistentes todavía no está en la base, se pide sin ella.
+  let { data: sesion } = await db.from("sesiones").select(CAMPOS).eq("id", id).maybeSingle();
+  if (!sesion) {
+    const sinAsistentes = await db
+      .from("sesiones")
+      .select(CAMPOS.replace("asistentes, ", ""))
+      .eq("id", id)
+      .maybeSingle();
+    sesion = sinAsistentes.data as typeof sesion;
+  }
 
   if (!sesion) return NextResponse.json({ error: "no_existe" }, { status: 404 });
   if (usuario.rol !== "admin" && sesion.coach_id !== usuario.id) {
