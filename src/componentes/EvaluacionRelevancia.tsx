@@ -229,7 +229,7 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
             {datos.rol === "coach" ? "2 · ¿Quién fue el más y el menos relevante?" : "¿Quién fue el más y el menos relevante?"}
           </h2>
           <p className="mt-1 text-sm text-[var(--texto-suave)]">
-            El más relevante recibe 100, el menos 60 y los demás 80.
+            Elige una sola persona en cada columna. No verás calificaciones: solo tu elección.
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
