@@ -236,14 +236,21 @@ export async function analizarGuardada({
     return { ok: false, error: `El agente no pudo analizar: ${(e as Error).message}`, codigo: "analisis" };
   }
 
-  await db
+  const cambios: Record<string, unknown> = {
+    resumen_ejecutivo: analisis.resumen,
+    conclusiones: analisis.conclusiones || null,
+    nota_coach: analisis.nota || null,
+  };
+
+  // Si la columna de asistentes todavía no existe, se guarda lo demás igual.
+  const conAsistentes = await db
     .from("sesiones")
-    .update({
-      resumen_ejecutivo: analisis.resumen,
-      conclusiones: analisis.conclusiones || null,
-      nota_coach: analisis.nota || null,
-    })
+    .update({ ...cambios, asistentes: analisis.asistentes.length ? analisis.asistentes : null })
     .eq("id", sesionId);
+
+  if (conAsistentes.error) {
+    await db.from("sesiones").update(cambios).eq("id", sesionId);
+  }
 
   await db.from("hallazgos").delete().eq("sesion_id", sesionId);
   await db.from("compromisos").delete().eq("sesion_id", sesionId);

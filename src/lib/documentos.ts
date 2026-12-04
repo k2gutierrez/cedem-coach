@@ -8,6 +8,7 @@ export type SesionDoc = {
   fecha: string;
   titulo?: string | null;
   tipo?: string | null;
+  asistentes?: string[] | null;
   resumen_ejecutivo?: string | null;
   conclusiones?: string | null;
   nota_coach?: string | null;
@@ -159,6 +160,9 @@ export async function minutaPDF({
   if (detalle) texto(detalle, { size: 10.5, color: GRIS });
   if (sesion.titulo) texto(sesion.titulo, { size: 12, font: negrita, color: NEGRO });
   texto(`Fecha: ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`, { size: 10, color: GRIS });
+  if (sesion.asistentes?.length) {
+    texto(`Asistentes: ${sesion.asistentes.join(" · ")}`, { size: 10, color: GRIS });
+  }
   y -= 10;
 
   const seccion = (titulo: string) => {
@@ -494,9 +498,11 @@ export async function minutaDOCX({
     new Paragraph({
       children: [
         new TextRun({
-          text: sesion.titulo
-            ? `${sesion.titulo} · ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`
-            : `Sesión del ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
+          text: [
+            sesion.titulo ? `${sesion.titulo} · ` : sesion.tipo === "consejo" ? "" : "Sesión del ",
+            `${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
+            sesion.asistentes?.length ? ` · Asistentes: ${sesion.asistentes.join(", ")}` : "",
+          ].join(""),
           color: "55617A",
         }),
       ],

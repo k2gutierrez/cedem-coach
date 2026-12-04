@@ -12,6 +12,7 @@ export type CoberturaTarea = {
 };
 
 export type Analisis = {
+  asistentes: string[];
   resumen: string;
   conclusiones: string;
   nota: string;
@@ -36,6 +37,9 @@ escribir la minuta profesional que el coach entregará y usará para dar seguimi
 junta o se archiva en el expediente del alumno: debe entenderse sin abrir la grabación.
 
 Si es un Consejo, la minuta cubre a todos los participantes: nombra a cada alumno cuando intervenga.
+En "asistentes" lista solo a las personas que de verdad participaron en la sesión, con nombre y
+apellido como se les llama; no incluyas a quien solo se menciona o a quien se dijo que no asistió.
+Si no puedes determinarlo con la transcripción, deja la lista vacía.
 
 Lenguaje:
 - Escribe en español de México, tono profesional, directo, sin adornos.
@@ -52,6 +56,7 @@ Reglas:
 
 Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
 {
+  "asistentes": ["Nombre de quien participó", "..."],
   "resumen": "Resumen ejecutivo de 8 a 12 líneas: qué traía el alumno, qué se trabajó, qué se decidió y qué quedó abierto.",
   "hallazgos": [{"titulo": "...", "detalle": "...", "seguimiento": "...", "cita": "..."}],
   "acuerdos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
@@ -176,6 +181,12 @@ ${transcripcion.slice(0, 160000)}
   const acuerdos = (datos as { acuerdos?: Compromiso[] }).acuerdos ?? datos.compromisos ?? [];
 
   return {
+    asistentes: Array.isArray((datos as { asistentes?: string[] }).asistentes)
+      ? ((datos as { asistentes?: string[] }).asistentes ?? [])
+          .map((n) => String(n).trim().slice(0, 80))
+          .filter(Boolean)
+          .slice(0, 20)
+      : [],
     resumen: String(datos.resumen || "").trim(),
     conclusiones: String((datos as { conclusiones?: string }).conclusiones || "").trim(),
     nota: String((datos as { nota?: string }).nota || "").trim(),
