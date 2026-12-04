@@ -182,8 +182,8 @@ export default function EvaluacionRelevancia({ token, coach = false }: { token: 
           ) : (
             <>
           <p className="mt-1 text-sm text-[var(--texto-suave)]">
-            Se guarda una sola vez. El que marques como ausente recibe 60 automático y no podrá
-            contestar.
+            Se guarda una sola vez. El que marques como ausente no podrá contestar y su
+            calificación queda fija.
           </p>
           <div className="mt-3 flex flex-col gap-2">
             {datos.participantes.map((p) => (
