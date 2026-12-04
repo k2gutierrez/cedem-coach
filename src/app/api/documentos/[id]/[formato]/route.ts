@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { data: sesion } = await db
     .from("sesiones")
-    .select("id, fecha, titulo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)")
+    .select("id, fecha, titulo, tipo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)")
     .eq("id", id)
     .maybeSingle();
 
@@ -58,13 +58,26 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   };
   const ajustada = (sesion.minuta_ajustada ?? null) as Ajustada | null;
 
+  const esConsejo = sesion.tipo === "consejo";
   const base = {
     fecha: sesion.fecha,
+    titulo: sesion.titulo && sesion.titulo !== "Consejo" ? sesion.titulo : null,
+    tipo: sesion.tipo ?? null,
     resumen_ejecutivo: ajustada?.resumen ?? sesion.resumen_ejecutivo,
+    conclusiones: (sesion as { conclusiones?: string | null }).conclusiones ?? null,
     nota_coach: ajustada?.nota ?? sesion.nota_coach,
   };
-  const coach = { nombre: usuario.nombre, email: usuario.email };
-  const slug = (alumno?.nombre || "sesion").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+  // La minuta lleva al coach dueño de la sesión, aunque la genere un admin.
+  const { data: dueno } = await db
+    .from("coaches")
+    .select("nombre, email")
+    .eq("id", sesion.coach_id)
+    .maybeSingle();
+  const coach = dueno ?? { nombre: usuario.nombre, email: usuario.email };
+
+  const persona = alumno ?? { nombre: esConsejo ? "Consejo CEDEM" : "Sesión sin alumno" };
+  const slug = (alumno?.nombre || (esConsejo ? "consejo" : "sesion")).toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
   if (formato === "minuta" || formato === "minuta-word") {
     const [{ data: hallazgos }, { data: compromisos }, tareas] = await Promise.all([
@@ -75,7 +88,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     if (formato === "minuta-word") {
       const docx = await minutaDOCX({
-        alumno: alumno ?? { nombre: "Alumno" },
+        alumno: persona,
         sesion: base,
         coach,
         hallazgos: ajustada?.hallazgos ?? hallazgos ?? [],
@@ -91,7 +104,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     const pdf = await minutaPDF({
-      alumno: alumno ?? { nombre: "Alumno" },
+      alumno: persona,
       sesion: base,
       coach,
       hallazgos: ajustada?.hallazgos ?? hallazgos ?? [],

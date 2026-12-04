@@ -184,9 +184,11 @@ async function guardarComoAnexo({
 export async function analizarGuardada({
   usuario,
   sesionId,
+  forzar = false,
 }: {
   usuario: Usuario;
   sesionId: string;
+  forzar?: boolean;
 }): Promise<{ ok: true; sesionId: string; alumnoId: string | null; resumen: string } | Fallo> {
   const { data: sesion } = await db
     .from("sesiones")
@@ -201,7 +203,7 @@ export async function analizarGuardada({
   if (!sesion.transcripcion) {
     return { ok: false, error: "La sesión no tiene texto que analizar.", codigo: "sin_texto" };
   }
-  if (sesion.resumen_ejecutivo) {
+  if (sesion.resumen_ejecutivo && !forzar) {
     return { ok: true, sesionId, alumnoId: sesion.alumno_id, resumen: sesion.resumen_ejecutivo };
   }
 
@@ -226,6 +228,7 @@ export async function analizarGuardada({
       transcripcion: sesion.transcripcion,
       alumno: contextoAlumno,
       duracionMin: sesion.duracion_min,
+      esConsejo: sesion.tipo === "consejo",
       tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo, asignatura: (t as { asignatura?: string }).asignatura })),
     });
   } catch (e) {

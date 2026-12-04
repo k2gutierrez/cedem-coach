@@ -3,6 +3,7 @@ import { AccionesSesion } from "@/componentes/AccionesAlumno";
 import AnalizadorPendiente from "@/componentes/AnalizadorPendiente";
 import AgendaMultiple from "@/componentes/AgendaMultiple";
 import Anexos from "@/componentes/Anexos";
+import BotonReanalizar from "@/componentes/BotonReanalizar";
 import FormularioSubida from "@/componentes/FormularioSubida";
 import { db } from "@/lib/supabase";
 import { exigirUsuario } from "@/lib/sesion";

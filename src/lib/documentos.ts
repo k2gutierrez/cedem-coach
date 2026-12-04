@@ -7,6 +7,7 @@ export type Persona = { nombre: string; empresa?: string | null; cargo?: string 
 export type SesionDoc = {
   fecha: string;
   titulo?: string | null;
+  tipo?: string | null;
   resumen_ejecutivo?: string | null;
   conclusiones?: string | null;
   nota_coach?: string | null;
@@ -142,8 +143,9 @@ export async function minutaPDF({
   });
   pagina.drawImage(logo, { x: MARGEN, y: ALTO - 54, width: anchoLogo, height: altoLogo });
 
-  pagina.drawText("Minuta de coaching", {
-    x: ANCHO - MARGEN - negrita.widthOfTextAtSize("Minuta de coaching", 12),
+  const etiqueta = sesion.tipo === "consejo" ? "Minuta de Consejo" : "Minuta de coaching";
+  pagina.drawText(etiqueta, {
+    x: ANCHO - MARGEN - negrita.widthOfTextAtSize(etiqueta, 12),
     y: ALTO - 46,
     size: 12,
     font: negrita,
@@ -476,7 +478,10 @@ export async function minutaDOCX({
       ],
       spacing: { after: 200 },
     }),
-    new Paragraph({ text: "Minuta de coaching", heading: HeadingLevel.TITLE }),
+    new Paragraph({
+      text: sesion.tipo === "consejo" ? "Minuta de Consejo" : "Minuta de coaching",
+      heading: HeadingLevel.TITLE,
+    }),
     new Paragraph({ children: [new TextRun({ text: alumno.nombre, bold: true, size: 28 })] }),
     new Paragraph({
       children: [

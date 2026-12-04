@@ -19,10 +19,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { sesionId } = (await req.json()) as { sesionId?: string };
+    const { sesionId, forzar } = (await req.json()) as { sesionId?: string; forzar?: boolean };
     if (!sesionId) return NextResponse.json({ error: "Falta la sesión." }, { status: 400 });
 
-    const r = await analizarGuardada({ usuario, sesionId });
+    const r = await analizarGuardada({ usuario, sesionId, forzar: Boolean(forzar) });
     if (!r.ok) return NextResponse.json({ error: r.error, codigo: r.codigo }, { status: 400 });
 
     return NextResponse.json(r);

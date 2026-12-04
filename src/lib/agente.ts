@@ -35,6 +35,8 @@ Tu trabajo es leer la transcripción completa de una sesión de coaching —indi
 escribir la minuta profesional que el coach entregará y usará para dar seguimiento. Se lee en una
 junta o se archiva en el expediente del alumno: debe entenderse sin abrir la grabación.
 
+Si es un Consejo, la minuta cubre a todos los participantes: nombra a cada alumno cuando intervenga.
+
 Lenguaje:
 - Escribe en español de México, tono profesional, directo, sin adornos.
 - Usa el vocabulario de CEDEM y del Máster: creación de valor, diques de crecimiento, dueñez,
@@ -58,8 +60,9 @@ Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
 }
 
 Profundidad que se espera (ajústala a lo que duró la sesión):
-- Sesión de una hora: 6 a 8 hallazgos, resumen de 8 a 10 líneas.
-- Sesión de hora y media o más, o de Consejo: 10 a 14 hallazgos, resumen de 12 a 18 líneas. La minuta
+- Sesión individual de una hora: 6 a 8 hallazgos, resumen de 8 a 10 líneas.
+- Sesión de hora y media o más, o de Consejo (aunque la duración registrada sea corta): 10 a 14
+  hallazgos, resumen de 12 a 18 líneas. La minuta
   de una sesión larga no puede caber en lo mismo que una corta.
 - Cada "detalle" de 4 a 6 líneas: qué se dijo, con qué contexto, con qué cifras o nombres y por qué
   le importa al proceso del alumno. Un tema por hallazgo, no todo en uno.
@@ -85,9 +88,11 @@ export async function analizarSesion({
   alumno,
   tareas,
   duracionMin,
+  esConsejo = false,
 }: {
   transcripcion: string;
   duracionMin?: number | null;
+  esConsejo?: boolean;
   alumno: AlumnoParaPrompt;
   tareas: { id: string; titulo: string; asignatura?: string | null }[];
 }): Promise<Analisis> {
@@ -116,6 +121,7 @@ export async function analizarSesion({
 
   const duracion = duracionMin && duracionMin > 0 ? duracionMin : null;
   const usuario = `Fecha de hoy: ${hoyISO()}
+Tipo de sesión: ${esConsejo ? "Consejo (varios alumnos y el coach)" : "coaching individual"}
 Duración de la sesión: ${duracion ? `${duracion} minutos` : "no registrada"}
 
 Alumno: ${alumno.nombre}

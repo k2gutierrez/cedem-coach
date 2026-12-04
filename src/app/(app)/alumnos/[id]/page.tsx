@@ -5,6 +5,7 @@ import AplicarChat from "@/componentes/AplicarChat";
 import Chat from "@/componentes/Chat";
 import AnalizadorPendiente from "@/componentes/AnalizadorPendiente";
 import AgendaMultiple from "@/componentes/AgendaMultiple";
+import BotonReanalizar from "@/componentes/BotonReanalizar";
 import Anexos from "@/componentes/Anexos";
 import BriefInvestigacion from "@/componentes/BriefInvestigacion";
 import GeneradorDocumento from "@/componentes/GeneradorDocumento";
@@ -248,6 +249,7 @@ export default async function FichaAlumno({
                         >
                           Minuta Word
                         </a>
+                        <BotonReanalizar sesionId={s.id} />
                         <a
                           href={`/api/documentos/${s.id}/ficha`}
                           className="btn btn-suave"
