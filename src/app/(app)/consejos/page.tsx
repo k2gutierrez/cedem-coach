@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AccionesSesion } from "@/componentes/AccionesAlumno";
 import AnalizadorPendiente from "@/componentes/AnalizadorPendiente";
-import FormularioConsejo from "@/componentes/FormularioConsejo";
+import AgendaMultiple from "@/componentes/AgendaMultiple";
 import FormularioSubida from "@/componentes/FormularioSubida";
 import { db } from "@/lib/supabase";
 import { exigirUsuario } from "@/lib/sesion";
@@ -70,7 +70,11 @@ export default async function Consejo() {
         </div>
       </section>
 
-      <FormularioConsejo />
+      <AgendaMultiple
+        tipo="consejo"
+        titulo="Agendar Consejos"
+        ayuda="Puedes dejar agendados todos los Consejos del año: agrega una fecha por cada uno, por ejemplo el Consejo A y el Consejo B del mismo mes."
+      />
 
       {consejos.length === 0 ? (
         <div className="tarjeta text-[var(--texto-suave)]">Todavía no hay Consejo registrado.</div>

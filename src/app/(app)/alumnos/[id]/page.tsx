@@ -4,7 +4,7 @@ import { AccionesSesion, BotonBajaAlumno } from "@/componentes/AccionesAlumno";
 import AplicarChat from "@/componentes/AplicarChat";
 import Chat from "@/componentes/Chat";
 import AnalizadorPendiente from "@/componentes/AnalizadorPendiente";
-import FormularioAgenda from "@/componentes/FormularioAgenda";
+import AgendaMultiple from "@/componentes/AgendaMultiple";
 import BriefInvestigacion from "@/componentes/BriefInvestigacion";
 import GeneradorDocumento from "@/componentes/GeneradorDocumento";
 import { listarPlantillas } from "@/lib/plantillas";
@@ -107,7 +107,12 @@ export default async function FichaAlumno({
 
       <FormularioAlumnoEdicion alumno={alumno} />
 
-      <FormularioAgenda alumnoId={alumno.id} zoom={usuario.zoom_url} />
+      <AgendaMultiple
+        tipo="individual"
+        alumnoId={alumno.id}
+        titulo="Agendar sesiones de coaching"
+        ayuda="Agenda varias sesiones de una vez: agrega una fecha por cada una. Se usa la liga de Zoom que tienes registrada."
+      />
 
       <section className="tarjeta" style={{ padding: 24 }}>
         <h2 className="text-xl font-bold">Hablar del caso con el agente</h2>
