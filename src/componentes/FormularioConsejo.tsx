@@ -18,7 +18,12 @@ export default function FormularioConsejo() {
 
   return (
     <details className="tarjeta">
-      <summary className="cursor-pointer text-lg font-bold">Agendar el Consejo del mes</summary>
+      <summary className="cursor-pointer text-lg font-bold">Agendar un Consejo</summary>
+
+      <p className="mt-2 text-sm text-[var(--texto-suave)]">
+        Puedes agendar los que necesites, incluso varios en el mismo mes y con cualquier fecha del
+        año. Repite el formulario una vez por cada Consejo.
+      </p>
 
       <form action={enviar} className="mt-5 flex flex-wrap items-end gap-4">
         <div className="campo">

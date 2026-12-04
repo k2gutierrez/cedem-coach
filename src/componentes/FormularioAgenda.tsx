@@ -28,7 +28,12 @@ export default function FormularioAgenda({
 
   return (
     <details className="tarjeta">
-      <summary className="cursor-pointer text-lg font-bold">Agendar la siguiente sesión</summary>
+      <summary className="cursor-pointer text-lg font-bold">Agendar una sesión</summary>
+
+      <p className="mt-2 text-sm text-[var(--texto-suave)]">
+        Acepta cualquier fecha, también las de los próximos meses. Repite el formulario para cada
+        sesión que quieras dejar apartada.
+      </p>
 
       <form ref={form} action={enviar} className="mt-5 grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="alumnoId" value={alumnoId} />
