@@ -6,11 +6,18 @@ import { LOGO_MIEEF } from "./logo";
 export type Persona = { nombre: string; empresa?: string | null; cargo?: string | null; reto?: string | null };
 export type SesionDoc = {
   fecha: string;
+  titulo?: string | null;
   resumen_ejecutivo?: string | null;
+  conclusiones?: string | null;
   nota_coach?: string | null;
   transcripcion?: string | null;
 };
-export type Hallazgo = { titulo: string; detalle?: string | null; cita?: string | null };
+export type Hallazgo = {
+  titulo: string;
+  detalle?: string | null;
+  seguimiento?: string | null;
+  cita?: string | null;
+};
 export type Compromiso = { texto: string; responsable?: string | null; fecha?: string | null };
 export type Coach = { nombre: string; email: string };
 
@@ -148,7 +155,8 @@ export async function minutaPDF({
   texto(alumno.nombre, { size: 18, font: negrita, color: AZUL });
   const detalle = [alumno.cargo, alumno.empresa].filter(Boolean).join(" · ");
   if (detalle) texto(detalle, { size: 10.5, color: GRIS });
-  texto(`Sesión del ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`, { size: 10, color: GRIS });
+  if (sesion.titulo) texto(sesion.titulo, { size: 12, font: negrita, color: NEGRO });
+  texto(`Fecha: ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`, { size: 10, color: GRIS });
   y -= 10;
 
   const seccion = (titulo: string) => {
@@ -165,26 +173,30 @@ export async function minutaPDF({
   };
 
   if (sesion.resumen_ejecutivo) {
-    seccion("Resumen de la sesión");
+    seccion("Resumen ejecutivo");
     texto(sesion.resumen_ejecutivo);
     y -= 8;
   }
 
   if (hallazgos.length) {
-    seccion("Hallazgos");
+    seccion("Hallazgos y seguimiento");
     hallazgos.forEach((h, i) => {
       texto(`${i + 1}. ${h.titulo}`, { font: negrita, size: 10.5 });
       if (h.detalle) texto(h.detalle, { color: NEGRO });
+      if (h.seguimiento) texto(`Seguimiento: ${h.seguimiento}`, { size: 9.8, color: AZUL });
       if (h.cita) texto(`“${h.cita}”`, { size: 9.5, color: GRIS });
       y -= 6;
     });
   }
 
   if (compromisos.length) {
-    seccion("Compromisos");
+    seccion("Acuerdos");
     compromisos.forEach((c) => {
-      texto(`• ${conFecha(c.texto, c.fecha)}`, { size: 10.5 });
-      if (c.responsable) texto(`   ${c.responsable}`, { size: 9.5, color: GRIS });
+      texto(`• ${c.texto}`, { size: 10.5 });
+      const quien = [c.responsable, c.fecha ? `fecha promesa: ${fechaBonita(c.fecha)}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      if (quien) texto(`   ${quien}`, { size: 9.5, color: GRIS });
     });
     y -= 8;
   }
@@ -192,9 +204,15 @@ export async function minutaPDF({
   if (tareas.length) {
     seccion("Tareas de aplicación");
     for (const t of tareas) {
-      texto(` `, { size: 10.5 });
+      texto(`${t.abordada ? "☑" : "☐"} ${t.titulo}`, { size: 10.5 });
     }
     y -= 6;
+  }
+
+  if (sesion.conclusiones) {
+    seccion("Conclusiones");
+    texto(sesion.conclusiones);
+    y -= 8;
   }
 
   if (sesion.nota_coach) {
@@ -471,7 +489,9 @@ export async function minutaDOCX({
     new Paragraph({
       children: [
         new TextRun({
-          text: `Sesión del ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
+          text: sesion.titulo
+            ? `${sesion.titulo} · ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`
+            : `Sesión del ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
           color: "55617A",
         }),
       ],
@@ -480,30 +500,21 @@ export async function minutaDOCX({
   ];
 
   if (sesion.resumen_ejecutivo) {
-    cuerpo.push(titulo("Resumen de la sesión"), new Paragraph({ text: sesion.resumen_ejecutivo }));
+    cuerpo.push(titulo("Resumen ejecutivo"), new Paragraph({ text: sesion.resumen_ejecutivo }));
   }
 
   if (hallazgos.length) {
-    cuerpo.push(titulo("Hallazgos"));
+    cuerpo.push(titulo("Hallazgos y seguimiento"));
     hallazgos.forEach((h, i) => {
       cuerpo.push(
         new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${h.titulo}`, bold: true })] }),
         ...(h.detalle ? [new Paragraph({ text: h.detalle })] : []),
+        ...(h.seguimiento
+          ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })] })]
+          : []),
         ...(h.cita ? [new Paragraph({ children: [new TextRun({ text: `“${h.cita}”`, italics: true, color: "55617A" })] })] : [])
       );
     });
-  }
-
-  if (compromisos.length) {
-    cuerpo.push(titulo("Compromisos"));
-    for (const c of compromisos) {
-      cuerpo.push(
-        new Paragraph({
-          text: conFecha(c.texto, c.fecha),
-          bullet: { level: 0 },
-        })
-      );
-    }
   }
 
   if (tareas.length) {
@@ -511,6 +522,21 @@ export async function minutaDOCX({
     for (const t of tareas) {
       cuerpo.push(new Paragraph({ text: `${t.abordada ? "☑" : "☐"} ${t.titulo}` }));
     }
+  }
+
+  if (compromisos.length) {
+    cuerpo.push(titulo("Acuerdos"));
+    for (const c of compromisos) {
+      cuerpo.push(new Paragraph({ text: `• ${c.texto}`, spacing: { after: 60 } }));
+      const quien = [c.responsable, c.fecha ? `fecha promesa: ${fechaBonita(c.fecha)}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      if (quien) cuerpo.push(new Paragraph({ children: [new TextRun({ text: quien, size: 18, color: "555F70" })] }));
+    }
+  }
+
+  if (sesion.conclusiones) {
+    cuerpo.push(titulo("Conclusiones"), new Paragraph({ text: sesion.conclusiones }));
   }
 
   if (sesion.nota_coach) {

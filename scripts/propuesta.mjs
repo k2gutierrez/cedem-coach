@@ -35,10 +35,10 @@ const PRECIO_ALTO = { entrada: 2.5, salida: 10 }; // gpt-4o, para la cotización
 const PRECIO_MINUTA = { entrada: 2, salida: 8 }; // gpt-4.1
 
 const OPERACIONES = {
-  analisis: { nombre: "Análisis de una sesión", entrada: 12700, salida: 1600 },
+  analisis: { nombre: "Análisis de una sesión", entrada: 32000, salida: 1850 },
   ajuste: { nombre: "Corrección de una minuta", entrada: 4500, salida: 800 },
   chat: { nombre: "Mensaje al agente", entrada: 5000, salida: 350 },
-  consejo: { nombre: "Análisis de un Consejo", entrada: 6000, salida: 900 },
+  consejo: { nombre: "Análisis de un Consejo", entrada: 40000, salida: 2200 },
   brief: { nombre: "Brief de contexto", entrada: 30000, salida: 3000, busquedas: 3 },
 };
 
@@ -312,7 +312,7 @@ tabla(
   ],
   [190, 100, 90, 100]
 );
-nota("Entrada y salida son tokens. Un token es más o menos tres cuartos de palabra. Para la minuta se envían hasta 48,000 caracteres de transcripción (unos 13,000 tokens) y se reciben unos 1,600 de salida, con el modelo más capaz.");
+nota("Entrada y salida son tokens. Un token es más o menos tres cuartos de palabra. Para la minuta se envía la transcripción completa, hasta 160,000 caracteres (unos 40,000 tokens), más el marco de la firma; se reciben unos 1,850 de salida, con el modelo más capaz.");
 
 nota(
   "Precios de referencia: OpenAI. El chat, la corrección y el brief usan gpt-4o-mini (0.15 USD por millón de tokens de entrada y 0.60 de salida). Las minutas usan gpt-4.1 (2 USD de entrada y 8 de salida), porque leen la sesión completa y entregan el detalle que el coach necesita. Tipo de cambio 18.4 MXN por dólar. La búsqueda web del brief se cobra aparte, por consulta."

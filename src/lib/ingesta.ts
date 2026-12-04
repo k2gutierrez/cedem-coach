@@ -225,7 +225,7 @@ export async function analizarGuardada({
     analisis = await analizarSesion({
       transcripcion: sesion.transcripcion,
       alumno: contextoAlumno,
-      tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo })),
+      tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo, asignatura: (t as { asignatura?: string }).asignatura })),
     });
   } catch (e) {
     if (e instanceof ErrorIngesta) return { ok: false, error: e.message, codigo: e.codigo };
@@ -234,7 +234,11 @@ export async function analizarGuardada({
 
   await db
     .from("sesiones")
-    .update({ resumen_ejecutivo: analisis.resumen, nota_coach: analisis.nota })
+    .update({
+      resumen_ejecutivo: analisis.resumen,
+      conclusiones: analisis.conclusiones || null,
+      nota_coach: analisis.nota || null,
+    })
     .eq("id", sesionId);
 
   await db.from("hallazgos").delete().eq("sesion_id", sesionId);
@@ -247,6 +251,7 @@ export async function analizarGuardada({
         sesion_id: sesionId,
         titulo: h.titulo,
         detalle: h.detalle,
+        seguimiento: h.seguimiento ?? null,
         cita: h.cita ?? null,
       }))
     );

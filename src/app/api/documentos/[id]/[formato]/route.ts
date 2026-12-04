@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const { data: sesion } = await db
     .from("sesiones")
-    .select("id, fecha, coach_id, alumno_id, resumen_ejecutivo, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)")
+    .select("id, fecha, titulo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)")
     .eq("id", id)
     .maybeSingle();
 
@@ -68,7 +68,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   if (formato === "minuta" || formato === "minuta-word") {
     const [{ data: hallazgos }, { data: compromisos }, tareas] = await Promise.all([
-      db.from("hallazgos").select("titulo, detalle, cita").eq("sesion_id", id),
+      db.from("hallazgos").select("titulo, detalle, seguimiento, cita").eq("sesion_id", id),
       db.from("compromisos").select("texto, responsable, fecha").eq("sesion_id", id),
       tareasDeSesion(id),
     ]);

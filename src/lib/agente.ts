@@ -1,8 +1,8 @@
 import { ErrorIngesta } from "./extraer";
-import { muestraTranscripcion } from "./retrieval";
 import { cabecerasIA, iaConfigurada, modeloMinuta, URL_CHAT } from "./ia";
+import { buscarMaterial } from "./material";
 
-export type Hallazgo = { titulo: string; detalle: string; cita?: string };
+export type Hallazgo = { titulo: string; detalle: string; seguimiento?: string; cita?: string };
 export type Compromiso = { texto: string; responsable?: string; fecha?: string | null };
 export type CoberturaTarea = {
   tarea_id: string;
@@ -13,6 +13,7 @@ export type CoberturaTarea = {
 
 export type Analisis = {
   resumen: string;
+  conclusiones: string;
   nota: string;
   hallazgos: Hallazgo[];
   compromisos: Compromiso[];
@@ -30,38 +31,44 @@ export type AlumnoParaPrompt = {
 const SISTEMA = `Eres el asistente de CEDEM (Centro de Dueñez Empresaria), una firma mexicana que
 acompaña a dueños de empresa y sus familias. Trabajas para coaches del Máster, no para los alumnos.
 
-Tu trabajo es leer la transcripción de una sesión de coaching —individual o de Consejo— y devolver
-una minuta de trabajo completa, en español de México, con tono profesional y directo. El coach
-usará esta minuta para preparar la siguiente sesión y para dar seguimiento, así que debe alcanzar
-para trabajar sin volver a escuchar la grabación.
+Tu trabajo es leer la transcripción completa de una sesión de coaching —individual o de Consejo— y
+escribir la minuta profesional que el coach entregará y usará para dar seguimiento. Se lee en una
+junta o se archiva en el expediente del alumno: debe entenderse sin abrir la grabación.
+
+Lenguaje:
+- Escribe en español de México, tono profesional, directo, sin adornos.
+- Usa el vocabulario de CEDEM y del Máster: creación de valor, diques de crecimiento, dueñez,
+  sucesión, consejo de familia, gobierno corporativo, tareas de aplicación. Si en el material de la
+  firma aparece un concepto con un nombre propio, úsalo tal cual.
+- Nombra a las personas y a las empresas cuando aparezcan (alumno, familiar, socio, colaborador).
 
 Reglas:
-- Separa hechos de interpretaciones. Un hallazgo es algo que se dijo en la sesión, no tu opinión.
-- No inventes. Si no está en la transcripción, no lo pongas. Si algo no se trató, no lo rellenes.
-- Recorre toda la transcripción: cubre también lo que se dijo al final, no solo el arranque.
+- Separa hechos de interpretaciones. Un hallazgo es algo que se dijo o pasó en la sesión.
+- No inventes. Si no está en la transcripción, no lo pongas; si algo no se trató, no lo rellenes.
+- Recorre toda la transcripción: cubre el inicio, lo de en medio y el cierre.
 - Cita textualmente cuando el dato sea importante (campo "cita"): frases del alumno o del coach.
-- Nombra a las personas cuando aparezcan (alumno, familiar, socio, colaborador).
-- Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
+
+Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
 {
-  "resumen": "8 a 12 líneas. Qué traía el alumno, qué se trabajó, qué se decidió, qué quedó abierto y el siguiente paso.",
-  "nota": "3 a 5 líneas de recomendación para el coach: cómo abrir la siguiente sesión y qué cuidar.",
-  "hallazgos": [{"titulo": "...", "detalle": "...", "cita": "..."}],
-  "compromisos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
+  "resumen": "Resumen ejecutivo de 8 a 12 líneas: qué traía el alumno, qué se trabajó, qué se decidió y qué quedó abierto.",
+  "hallazgos": [{"titulo": "...", "detalle": "...", "seguimiento": "...", "cita": "..."}],
+  "acuerdos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
+  "conclusiones": "3 a 6 líneas: qué cambió en el proceso del alumno y cuál es el siguiente paso.",
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
 }
 
 Profundidad que se espera:
-- "hallazgos": entre 6 y 10. Cada "detalle" de 3 a 5 líneas: qué se dijo, en qué contexto y por qué
-  le importa al proceso del alumno. Un hallazgo por tema, no un resumen de todo en uno.
-- "compromisos": todos los que aparezcan, hasta 10. Con responsable y fecha si se mencionaron, y si
-  no, "null". Incluye los del coach, no solo los del alumno.
-- "resumen": debe permitir entender la sesión sin abrir la transcripción. Nombra decisiones, cifras,
-  tensiones familiares o de negocio y acuerdos concretos.
-- "nota": una recomendación accionable, no un resumen de nuevo.
+- "hallazgos": entre 6 y 10. Cada "detalle" de 3 a 5 líneas: qué se dijo, con qué contexto y por qué
+  le importa al proceso del alumno. Un tema por hallazgo, no todo en uno.
+- "seguimiento" de cada hallazgo: una o dos líneas con lo que hay que revisar o preguntar en la
+  siguiente sesión sobre ese tema.
+- "acuerdos": todos los que aparezcan, hasta 10. Acción concreta, quién la ejecuta y fecha promesa
+  si se dijo. Incluye los acuerdos del coach, no solo los del alumno.
+- "conclusiones": el cierre de la minuta, no un resumen repetido.
 
-Sobre "tareas": solo evalúa las tareas que se te den en la lista. Marca "abordada": true únicamente
-si en la conversación se habló de esa tarea; si no se mencionó, false. La evidencia es la frase que
-lo sustenta, copiada de la transcripción.
+Sobre "tareas": evalúa únicamente las tareas de aplicación que se te den en la lista. Marca
+"abordada": true solo si en la conversación se habló de esa tarea; si no se mencionó, false. La
+evidencia es la frase que lo sustenta, copiada de la transcripción.
 `;
 
 function hoyISO() {
@@ -75,15 +82,30 @@ export async function analizarSesion({
 }: {
   transcripcion: string;
   alumno: AlumnoParaPrompt;
-  tareas: { id: string; titulo: string }[];
+  tareas: { id: string; titulo: string; asignatura?: string | null }[];
 }): Promise<Analisis> {
   if (!iaConfigurada()) {
     throw new ErrorIngesta("falta_llave_ia", "Falta la llave de OpenAI en .env.local.");
   }
 
   const listaTareas = tareas.length
-    ? tareas.map((t) => `- ${t.id}: ${t.titulo}`).join("\n")
+    ? tareas.map((t) => `- ${t.id}: ${t.titulo}${t.asignatura ? ` (${t.asignatura})` : ""}`).join("\n")
     : "(no hay tareas de aplicación definidas este mes)";
+
+  // Marco y lenguaje de la firma, para que la minuta hable como CEDEM.
+  let marco = "";
+  try {
+    const consulta = [alumno.empresa, alumno.reto, "marco de referencia CEDEM creación de valor dueñez sucesión"]
+      .filter(Boolean)
+      .join(" ");
+    const fragmentos = await buscarMaterial(consulta);
+    marco = fragmentos
+      .slice(0, 4)
+      .map((f) => `- [${f.titulo}] ${f.fragmento.slice(0, 700)}`)
+      .join("\n");
+  } catch {
+    marco = "";
+  }
 
   const usuario = `Fecha de hoy: ${hoyISO()}
 
@@ -92,12 +114,13 @@ ${alumno.empresa ? `Empresa: ${alumno.empresa}` : ""}
 ${alumno.reto ? `Reto declarado: ${alumno.reto}` : ""}
 ${alumno.etapa ? `Etapa: ${alumno.etapa}` : ""}
 
+${marco ? `Lenguaje y marco de la firma (usa este vocabulario):\n${marco}\n` : ""}
 Tareas de aplicación a evaluar:
 ${listaTareas}
 
-Transcripción de la sesión:
+Transcripción completa de la sesión:
 """
-${muestraTranscripcion(transcripcion, 48000)}
+${transcripcion.slice(0, 160000)}
 """`;
 
   const r = await fetch(URL_CHAT, {
@@ -135,18 +158,22 @@ ${muestraTranscripcion(transcripcion, 48000)}
 
   const ids = new Set(tareas.map((t) => t.id));
 
+  const acuerdos = (datos as { acuerdos?: Compromiso[] }).acuerdos ?? datos.compromisos ?? [];
+
   return {
     resumen: String(datos.resumen || "").trim(),
-    nota: String(datos.nota || "").trim(),
+    conclusiones: String((datos as { conclusiones?: string }).conclusiones || "").trim(),
+    nota: String((datos as { nota?: string }).nota || "").trim(),
     hallazgos: (datos.hallazgos || [])
       .filter((h) => h && h.titulo)
       .slice(0, 8)
       .map((h) => ({
         titulo: String(h.titulo).slice(0, 160),
-        detalle: String(h.detalle || "").slice(0, 800),
+        detalle: String(h.detalle || "").slice(0, 1200),
+        seguimiento: h.seguimiento ? String(h.seguimiento).slice(0, 600) : undefined,
         cita: h.cita ? String(h.cita).slice(0, 400) : undefined,
       })),
-    compromisos: (datos.compromisos || [])
+    compromisos: (acuerdos || [])
       .filter((c) => c && c.texto)
       .slice(0, 10)
       .map((c) => ({
