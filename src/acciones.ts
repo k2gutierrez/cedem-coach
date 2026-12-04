@@ -21,6 +21,7 @@ import {
 } from "./lib/relevancia";
 import { sincronizarRonda } from "./lib/monday-relevancia";
 import { periodoPorCodigo } from "./lib/periodos";
+import { agendarVariasBD } from "./lib/agenda";
 
 export type Estado = { error?: string; ok?: string };
 
@@ -789,51 +790,23 @@ export async function agendarVarias(
       }))
       .filter((f) => /^\d{4}-\d{2}-\d{2}$/.test(f.fecha));
 
-    if (!limpias.length) return { error: "Agrega al menos una fecha." };
-    if (limpias.length > 60) return { error: "Máximo 60 fechas por vez." };
-
-    let coachId = usuario.id;
-    let nombreAlumno = "";
-
-    if (tipo === "individual") {
-      if (!alumnoId) return { error: "Falta el alumno." };
-      const { data: alumno } = await db
-        .from("alumnos")
-        .select("id, nombre, coach_id")
-        .eq("id", alumnoId)
-        .maybeSingle();
-      if (!alumno) return { error: "Ese alumno no existe." };
-      if (usuario.rol !== "admin" && alumno.coach_id !== usuario.id) return { error: "Ese alumno no es tuyo." };
-      coachId = alumno.coach_id;
-      nombreAlumno = alumno.nombre;
-    }
-
-    const registros = limpias.map((f) => ({
-      coach_id: coachId,
-      alumno_id: tipo === "individual" ? alumnoId : null,
-      tipo,
-      fecha: f.fecha,
-      hora: f.hora,
-      duracion_min: f.duracion,
-      estado: "agendada",
-      titulo: tipo === "consejo" ? "Consejo" : `Sesión con ${nombreAlumno}`,
-      zoom_url: usuario.zoom_url,
-    }));
-
-    const { error } = await db.from("sesiones").insert(registros);
-    if (error) {
-      console.error("[acciones] agendar varias:", error);
-      return { error: "No se pudieron agendar. Intenta de nuevo." };
-    }
+    const r = await agendarVariasBD({ usuario, tipo, alumnoId, filas: limpias });
+    if (!r.ok) return { error: r.error };
 
     revalidatePath("/");
     revalidatePath("/consejos");
     if (tipo === "individual") revalidatePath(`/alumnos/${alumnoId}`);
 
+    if (r.creadas === 0) {
+      return { ok: `Esas fechas ya estaban agendadas (${r.repetidas}). No se duplicó nada.` };
+    }
+
+    const repetidas = r.repetidas ? ` ${r.repetidas} ya existían y no se repitieron.` : "";
     return {
-      ok: `${registros.length} ${registros.length === 1 ? "sesión agendada" : "sesiones agendadas"}.`,
+      ok: `${r.creadas} ${r.creadas === 1 ? "sesión agendada" : "sesiones agendadas"}.${repetidas}`,
     };
   } catch {
     return { error: "No se pudieron agendar las sesiones." };
   }
 }
+
