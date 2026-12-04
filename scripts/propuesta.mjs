@@ -71,10 +71,14 @@ const SUPABASE = {
 };
 const SUPABASE_PEOR = SUPABASE.planPro + (SUPABASE.computoSmall - SUPABASE.credito); // 30 USD
 
+// Mantenimiento y evolución del sistema, apoyado con IA.
+const MANTENIMIENTO_USD = 10;
+
 const INFRA = {
   supabase: SUPABASE.planPro * MXN_POR_USD,
   hosting: 5 * MXN_POR_USD,
   dominio: (15 * MXN_POR_USD) / 12,
+  mantenimiento: MANTENIMIENTO_USD * MXN_POR_USD,
 };
 const TOTAL_INFRA = Object.values(INFRA).reduce((a, b) => a + b, 0);
 const TOTAL_IA_ALTO = Object.entries(VOLUMEN).reduce(
@@ -349,8 +353,23 @@ tabla(
     ["Base de datos, archivos y cuentas (Supabase Pro, plan pagado)", mxn(INFRA.supabase)],
     ["AWS Amplify (detalle en la sección 5)", mxn(INFRA.hosting)],
     ["Dominio", mxn(INFRA.dominio)],
+    ["Mantenimiento y evolución del sistema con IA", mxn(INFRA.mantenimiento)],
   ],
   [330, 120]
+);
+
+salto(6);
+asegurar(130);
+escribir("Qué incluye el mantenimiento", { size: 10.5, font: negrita, color: AZUL });
+vinetas([
+  "Corrección de fallos y ajustes que pida la operación.",
+  "Cambios de textos, plantillas, formularios y reglas de negocio.",
+  "Mejoras continuas del agente: cómo busca, cómo redacta y qué documentos usa.",
+  "Incorporación de nuevas funciones conforme crece el programa.",
+  "Todo apoyado con inteligencia artificial, que es lo que permite hacerlo en horas y no en semanas.",
+]);
+nota(
+  "Es lo que mantiene la plataforma al día sin contratar a un desarrollador de tiempo completo. El monto es fijo: no depende de cuántas mejoras se pidan."
 );
 
 destacado("Total mensual", `${mxn(TOTAL)} MXN`, "IA + infraestructura, con el uso de los supuestos");
@@ -359,7 +378,7 @@ const ESCENARIOS = [
   ["Uso doble y base de datos más grande", TOTAL_IA * 2, SUPABASE_PEOR, 5],
   ["Uso triple y más tráfico", TOTAL_IA * 3, SUPABASE_PEOR, 8],
 ].map(([nombre, ia, supabase, amplify]) => {
-  const total = ia + (supabase + amplify) * MXN_POR_USD + INFRA.dominio;
+  const total = ia + (supabase + amplify) * MXN_POR_USD + INFRA.dominio + INFRA.mantenimiento;
   return [nombre, mxn(ia), mxn(supabase * MXN_POR_USD), mxn(total)];
 });
 
@@ -548,12 +567,16 @@ nota(
 
 seccion("10 · Lo que pedimos");
 vinetas([
-  "Un presupuesto mensual de $1,000 MXN para inteligencia artificial, hosting en Amplify y la base de datos con respaldo diario. El cálculo de este documento da alrededor de $600 MXN; el resto es margen para meses con más uso o más tráfico.",
+  "Un presupuesto mensual de $1,000 MXN que cubre inteligencia artificial, hosting en Amplify, la base de datos con respaldo diario y el mantenimiento evolutivo del sistema. El cálculo de este documento da alrededor de $765 MXN; el resto es margen para meses con más uso, más tráfico o mejoras adicionales.",
   "Un subdominio de cedem.com.mx. Si no está disponible en GoDaddy, se puede registrar un dominio directo en AWS, con un costo anual aproximado de 30 a 60 USD.",
 ]);
 
 salto(6);
-destacado("Inversión mensual solicitada", "$1,000 MXN", "IA, hosting y base de datos con respaldo diario");
+destacado(
+  "Inversión mensual solicitada",
+  "$1,000 MXN",
+  "IA, hosting, base de datos y mantenimiento del sistema"
+);
 
 escribir("Qué recibe la firma a cambio", { size: 11, font: negrita, color: AZUL });
 salto(2);
@@ -562,6 +585,8 @@ vinetas([
   "La metodología indexada y consultable, con la fuente a la mano en cada respuesta.",
   "Una base de datos propia, con respaldo diario y exportable en cualquier momento.",
   "El expediente de cada alumno: sesiones, compromisos, tareas y documentos en un solo lugar.",
+  "Mantenimiento y evolución continua del sistema, sin contratar a un desarrollador de tiempo completo.",
+  "Una plataforma que crece: los ajustes y mejoras entran en el mantenimiento, no se cobran como proyecto aparte.",
 ]);
 
 salto(4);
