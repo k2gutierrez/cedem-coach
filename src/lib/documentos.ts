@@ -163,10 +163,11 @@ export async function minutaPDF({
   if (sesion.asistentes?.length) {
     texto(`Asistentes: ${sesion.asistentes.join(" · ")}`, { size: 10, color: GRIS });
   }
-  y -= 10;
+  y -= 16;
 
   const seccion = (titulo: string) => {
-    asegurar(46);
+    asegurar(70);
+    y -= 14; // aire antes de cada sección
     pagina.drawRectangle({ x: MARGEN, y: y - 6, width: 3, height: 16, color: CIAN });
     pagina.drawText(titulo.toUpperCase(), {
       x: MARGEN + 10,
@@ -175,13 +176,13 @@ export async function minutaPDF({
       font: negrita,
       color: AZUL,
     });
-    y -= 24;
+    y -= 26;
   };
 
   if (sesion.resumen_ejecutivo) {
     seccion("Resumen ejecutivo");
     texto(sesion.resumen_ejecutivo);
-    y -= 8;
+    y -= 10;
   }
 
   if (hallazgos.length) {
@@ -191,7 +192,7 @@ export async function minutaPDF({
       if (h.detalle) texto(h.detalle, { color: NEGRO });
       if (h.seguimiento) texto(`Seguimiento: ${h.seguimiento}`, { size: 9.8, color: AZUL });
       if (h.cita) texto(`“${h.cita}”`, { size: 9.5, color: GRIS });
-      y -= 6;
+      y -= 12; // separación entre hallazgos
     });
   }
 
@@ -262,7 +263,7 @@ export async function minutaPDF({
     fila(encabezado, true);
     compromisos.forEach((c, i) => {
       fila([c.texto, c.responsable || "—", c.fecha ? fechaBonita(c.fecha) : "—"], false);
-      if (i === compromisos.length - 1) y -= 8;
+      if (i === compromisos.length - 1) y -= 12;
     });
   }
 
@@ -270,6 +271,7 @@ export async function minutaPDF({
     seccion("Tareas de aplicación");
     for (const t of tareas) {
       texto(`${t.abordada ? "☑" : "☐"} ${t.titulo}`, { size: 10.5 });
+      y -= 3;
     }
     y -= 6;
   }
@@ -277,7 +279,7 @@ export async function minutaPDF({
   if (sesion.conclusiones) {
     seccion("Conclusiones");
     texto(sesion.conclusiones);
-    y -= 8;
+    y -= 10;
   }
 
   if (sesion.nota_coach) {
@@ -527,7 +529,7 @@ export async function minutaDOCX({
   tareas: { titulo: string; abordada: boolean }[];
 }): Promise<Buffer> {
   const titulo = (t: string) =>
-    new Paragraph({ text: t, heading: HeadingLevel.HEADING_2, spacing: { before: 240, after: 100 } });
+    new Paragraph({ text: t, heading: HeadingLevel.HEADING_2, spacing: { before: 420, after: 160 } });
 
   const cuerpo: (Paragraph | Table)[] = [
     new Paragraph({
@@ -570,7 +572,10 @@ export async function minutaDOCX({
   ];
 
   if (sesion.resumen_ejecutivo) {
-    cuerpo.push(titulo("Resumen ejecutivo"), new Paragraph({ text: sesion.resumen_ejecutivo }));
+    cuerpo.push(
+      titulo("Resumen ejecutivo"),
+      new Paragraph({ text: sesion.resumen_ejecutivo, spacing: { after: 200 } })
+    );
   }
 
   if (hallazgos.length) {
@@ -578,11 +583,11 @@ export async function minutaDOCX({
     hallazgos.forEach((h, i) => {
       cuerpo.push(
         new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${h.titulo}`, bold: true })] }),
-        ...(h.detalle ? [new Paragraph({ text: h.detalle })] : []),
+        ...(h.detalle ? [new Paragraph({ text: h.detalle, spacing: { after: 80 } })] : []),
         ...(h.seguimiento
-          ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })] })]
+          ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })], spacing: { after: 80 } })]
           : []),
-        ...(h.cita ? [new Paragraph({ children: [new TextRun({ text: `“${h.cita}”`, italics: true, color: "55617A" })] })] : [])
+        ...(h.cita ? [new Paragraph({ children: [new TextRun({ text: `“${h.cita}”`, italics: true, color: "55617A" })], spacing: { after: 220 } })] : [])
       );
     });
   }
@@ -630,7 +635,10 @@ export async function minutaDOCX({
   }
 
   if (sesion.conclusiones) {
-    cuerpo.push(titulo("Conclusiones"), new Paragraph({ text: sesion.conclusiones }));
+    cuerpo.push(
+      titulo("Conclusiones"),
+      new Paragraph({ text: sesion.conclusiones, spacing: { after: 160 } })
+    );
   }
 
   if (sesion.nota_coach) {

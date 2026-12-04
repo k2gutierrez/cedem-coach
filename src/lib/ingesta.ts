@@ -145,6 +145,45 @@ export async function guardarArchivo({
   return { ok: true, sesionId: creada.id, alumnoId: esConsejo ? null : alumnoId, caracteres: leido.caracteres };
 }
 
+/**
+ * Cambia los nombres que devolvió el modelo por los del catálogo (alumnos del
+ * coach y el coach), para que la minuta no diga "Guillermo Uru" o "Diego Aviles".
+ */
+async function normalizarAsistentes(nombres: string[], coachId: string): Promise<string[]> {
+  if (!nombres.length) return [];
+
+  const sinAcentos = (t: string) =>
+    t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").trim();
+
+  const [{ data: alumnos }, { data: coach }] = await Promise.all([
+    db.from("alumnos").select("nombre").eq("coach_id", coachId),
+    db.from("coaches").select("nombre").eq("id", coachId).maybeSingle(),
+  ]);
+
+  const catalogo = [...(alumnos ?? []).map((a) => a.nombre), ...(coach?.nombre ? [coach.nombre] : [])];
+  const salida: string[] = [];
+
+  for (const nombre of nombres) {
+    const dicho = sinAcentos(nombre);
+    const palabras = dicho.split(" ").filter((p) => p.length > 2);
+    const primero = palabras[0] ?? "";
+
+    const encontrado = catalogo.find((oficial) => {
+      const real = sinAcentos(oficial);
+      const suyas = real.split(" ").filter((p) => p.length > 2);
+      if (!suyas.length) return false;
+      if (suyas[0] !== primero) return false;
+      // Coincide el nombre: basta con que comparta un apellido o sea el mismo.
+      return suyas.some((p) => palabras.includes(p)) || palabras.length === 1;
+    });
+
+    const final = encontrado ?? nombre;
+    if (!salida.some((x) => sinAcentos(x) === sinAcentos(final))) salida.push(final);
+  }
+
+  return salida.slice(0, 20);
+}
+
 /** Cada archivo de sesión se guarda además como anexo: queda el rastro y sus vectores. */
 async function guardarComoAnexo({
   usuario,
@@ -236,6 +275,9 @@ export async function analizarGuardada({
     return { ok: false, error: `El agente no pudo analizar: ${(e as Error).message}`, codigo: "analisis" };
   }
 
+  // Los nombres que detecta el modelo se ajustan a los del catálogo.
+  const asistentes = await normalizarAsistentes(analisis.asistentes, sesion.coach_id);
+
   const cambios: Record<string, unknown> = {
     resumen_ejecutivo: analisis.resumen,
     conclusiones: analisis.conclusiones || null,
@@ -245,7 +287,7 @@ export async function analizarGuardada({
   // Si la columna de asistentes todavía no existe, se guarda lo demás igual.
   const conAsistentes = await db
     .from("sesiones")
-    .update({ ...cambios, asistentes: analisis.asistentes.length ? analisis.asistentes : null })
+    .update({ ...cambios, asistentes: asistentes.length ? asistentes : null })
     .eq("id", sesionId);
 
   if (conAsistentes.error) {
