@@ -155,16 +155,31 @@ export async function POST(req: Request) {
   const ultima = [...mensajes].reverse().find((m) => m.rol === "user")?.texto || "";
 
   // Contexto: alumnos del coach, últimas sesiones y material de la firma.
-  let consultaAlumnos = db.from("alumnos").select("nombre, empresa, reto, coaches(nombre)").eq("activo", true).limit(80);
+  let consultaAlumnos = db.from("alumnos").select("id, nombre, empresa, reto, coaches(nombre)").eq("activo", true).limit(80);
   if (usuario.rol !== "admin") consultaAlumnos = consultaAlumnos.eq("coach_id", usuario.id);
+
+  const { data: alumnosCatalogo } = await consultaAlumnos;
+
+  // Si la pregunta nombra a un alumno, se usa su expediente aunque no lo haya abierto.
+  const sinAcentos = (t: string) =>
+    t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ");
+  const dicho = sinAcentos(ultima);
+  const mencionado = (alumnosCatalogo ?? []).find((a) => {
+    const partes = sinAcentos(a.nombre).split(" ").filter((x) => x.length > 2);
+    if (!partes.length) return false;
+    const nombre = partes[0];
+    const apellido = partes[partes.length - 1];
+    return dicho.includes(nombre) && (dicho.includes(apellido) || partes.length === 1);
+  });
+  const alumnoEfectivo = alumnoId || mencionado?.id || null;
 
   let consultaSesiones = db
     .from("sesiones")
-    .select("id, fecha, resumen_ejecutivo, nota_coach, minuta_ajustada, alumnos(nombre)")
+    .select("id, fecha, tipo, resumen_ejecutivo, nota_coach, minuta_ajustada, coaches(nombre), alumnos(nombre)")
     .order("fecha", { ascending: false })
-    .limit(10);
+    .limit(usuario.rol === "admin" ? 30 : 10);
   if (usuario.rol !== "admin") consultaSesiones = consultaSesiones.eq("coach_id", usuario.id);
-  if (alumnoId) consultaSesiones = consultaSesiones.eq("alumno_id", alumnoId);
+  if (alumnoEfectivo) consultaSesiones = consultaSesiones.eq("alumno_id", alumnoEfectivo);
 
   const { data: tareasAplicacion } = await db
     .from("tareas")
@@ -193,13 +208,13 @@ export async function POST(req: Request) {
         .order("fecha", { ascending: true })
         .limit(30));
 
-  const [{ data: alumnos }, { data: sesiones }, material, { data: plantillasData }] = await Promise.all([
-    consultaAlumnos,
+  const [{ data: sesiones }, material, { data: plantillasData }] = await Promise.all([
     consultaSesiones,
     buscarMaterial(ultima),
     db.from("plantillas").select("nombre, descripcion").eq("activo", true).order("creado_en", { ascending: false }).limit(30),
   ]);
 
+  const alumnos = alumnosCatalogo;
   const plantillas = (plantillasData ?? []) as { nombre: string; descripcion: string | null }[];
   const idsSesiones = (sesiones ?? []).map((s) => s.id).filter(Boolean);
 
@@ -311,7 +326,12 @@ export async function POST(req: Request) {
   ];
 
   // Documentos y notas del coach: del alumno o del Consejo.
-  const anexos = await buscarAnexos(ultima, usuario.id, alumnoId ?? null, 5);
+  const anexos = await buscarAnexos(
+    ultima,
+    usuario.rol === "admin" ? null : usuario.id,
+    alumnoEfectivo,
+    5
+  );
   if (anexos.length) {
     lineas.push("", "DOCUMENTOS Y NOTAS DEL COACH (fragmentos relevantes):");
     for (const a of anexos) {
@@ -370,7 +390,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const fragmentos = await fragmentosDeTranscripcion(alumnoId, ultima, 4);
+    const fragmentos = await fragmentosDeTranscripcion(alumnoEfectivo, ultima, 4);
     if (fragmentos.length) {
       lineas.push("", "FRAGMENTOS TEXTUALES DE LAS TRANSCRIPCIONES:");
       for (const f of fragmentos) {

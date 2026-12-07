@@ -32,14 +32,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 
   const CAMPOS =
-    "id, fecha, titulo, tipo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, asistentes, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)";
+    "id, fecha, titulo, tipo, coach_id, alumno_id, resumen_ejecutivo, conclusiones, asistentes, participantes, nota_coach, minuta_ajustada, alumnos(id, nombre, empresa, cargo, reto)";
 
   // Si la columna de asistentes todavía no está en la base, se pide sin ella.
   let { data: sesion } = await db.from("sesiones").select(CAMPOS).eq("id", id).maybeSingle();
   if (!sesion) {
     const sinAsistentes = await db
       .from("sesiones")
-      .select(CAMPOS.replace("asistentes, ", ""))
+      .select(CAMPOS.replace("asistentes, ", "").replace("participantes, ", ""))
       .eq("id", id)
       .maybeSingle();
     sesion = sinAsistentes.data as typeof sesion;
@@ -74,6 +74,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     resumen_ejecutivo: ajustada?.resumen ?? sesion.resumen_ejecutivo,
     conclusiones: (sesion as { conclusiones?: string | null }).conclusiones ?? null,
     asistentes: ((sesion as { asistentes?: string[] | null }).asistentes ?? null),
+    participantes: ((sesion as { participantes?: { nombre: string; empresa?: string }[] | null }).participantes ?? null),
     nota_coach: ajustada?.nota ?? sesion.nota_coach,
   };
 

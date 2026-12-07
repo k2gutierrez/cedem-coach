@@ -9,6 +9,7 @@ export type SesionDoc = {
   titulo?: string | null;
   tipo?: string | null;
   asistentes?: string[] | null;
+  participantes?: { nombre: string; empresa?: string }[] | null;
   resumen_ejecutivo?: string | null;
   conclusiones?: string | null;
   nota_coach?: string | null;
@@ -162,6 +163,12 @@ export async function minutaPDF({
   texto(`Fecha: ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`, { size: 10, color: GRIS });
   if (sesion.asistentes?.length) {
     texto(`Asistentes: ${sesion.asistentes.join(" · ")}`, { size: 10, color: GRIS });
+  }
+  if (sesion.participantes?.length) {
+    const linea = sesion.participantes
+      .map((p) => (p.empresa ? `${p.nombre} (${p.empresa})` : p.nombre))
+      .join(" · ");
+    texto(`Participantes: ${linea}`, { size: 10, color: GRIS });
   }
   y -= 16;
 
@@ -563,6 +570,11 @@ export async function minutaDOCX({
             sesion.titulo ? `${sesion.titulo} · ` : sesion.tipo === "consejo" ? "" : "Sesión del ",
             `${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
             sesion.asistentes?.length ? ` · Asistentes: ${sesion.asistentes.join(", ")}` : "",
+            sesion.participantes?.length
+              ? ` · Participantes: ${sesion.participantes
+                  .map((p) => (p.empresa ? `${p.nombre} (${p.empresa})` : p.nombre))
+                  .join(", ")}`
+              : "",
           ].join(""),
           color: "55617A",
         }),

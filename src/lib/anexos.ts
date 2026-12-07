@@ -143,7 +143,7 @@ export async function borrarAnexo(id: string, coachId: string) {
 /** Busca en los documentos y notas del coach: primero por significado, luego por texto. */
 export async function buscarAnexos(
   consulta: string,
-  coachId: string,
+  coachId: string | null,
   alumnoId?: string | null,
   limite = 6
 ): Promise<{ nombre: string; fragmento: string }[]> {

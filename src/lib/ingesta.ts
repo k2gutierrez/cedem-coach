@@ -145,6 +145,25 @@ export async function guardarArchivo({
   return { ok: true, sesionId: creada.id, alumnoId: esConsejo ? null : alumnoId, caracteres: leido.caracteres };
 }
 
+/** Lista de personas que pueden aparecer en la sesión, para que el modelo las nombre bien. */
+async function rosterDeSesion(
+  coachId: string,
+  esConsejo: boolean,
+  alumno: { nombre: string; empresa?: string | null } | null
+): Promise<string> {
+  const { data: coach } = await db.from("coaches").select("nombre").eq("id", coachId).maybeSingle();
+  const partes: string[] = [coach?.nombre ? `${coach.nombre} (coach)` : "El coach"];
+
+  if (esConsejo) {
+    const { data: alumnos } = await db.from("alumnos").select("nombre, empresa").eq("coach_id", coachId).order("nombre");
+    for (const a of alumnos ?? []) partes.push(`${a.nombre}${a.empresa ? ` (${a.empresa})` : ""}`);
+  } else if (alumno) {
+    partes.push(`${alumno.nombre} (alumno)${alumno.empresa ? ` · ${alumno.empresa}` : ""}`);
+  }
+
+  return partes.join(" · ");
+}
+
 /**
  * Cambia los nombres que devolvió el modelo por los del catálogo (alumnos del
  * coach y el coach), para que la minuta no diga "Guillermo Uru" o "Diego Aviles".
@@ -268,6 +287,7 @@ export async function analizarGuardada({
       alumno: contextoAlumno,
       duracionMin: sesion.duracion_min,
       esConsejo: sesion.tipo === "consejo",
+      roster: await rosterDeSesion(sesion.coach_id, sesion.tipo === "consejo", alumno),
       tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo, asignatura: (t as { asignatura?: string }).asignatura })),
     });
   } catch (e) {

@@ -11,7 +11,10 @@ export type CoberturaTarea = {
   confianza?: "alta" | "media" | "baja";
 };
 
+export type Participante = { nombre: string; empresa?: string };
+
 export type Analisis = {
+  participantes: Participante[];
   asistentes: string[];
   resumen: string;
   conclusiones: string;
@@ -30,58 +33,56 @@ export type AlumnoParaPrompt = {
 };
 
 const SISTEMA = `Eres el asistente de CEDEM (Centro de Dueñez Empresaria), una firma mexicana que
-acompaña a dueños de empresa y sus familias. Trabajas para coaches del Máster, no para los alumnos.
+acompaña a dueños de empresa y sus familias. Trabajas para coaches del Máster.
 
 Tu trabajo es leer la transcripción completa de una sesión de coaching —individual o de Consejo— y
-escribir la minuta profesional que el coach entregará y usará para dar seguimiento. Se lee en una
-junta o se archiva en el expediente del alumno: debe entenderse sin abrir la grabación.
+escribir la minuta que el coach entregará y usará para dar seguimiento.
 
-Si es un Consejo, la minuta cubre a todos los participantes: nombra a cada alumno cuando intervenga.
-En "asistentes" lista solo a las personas que de verdad participaron en la sesión, con nombre y
-apellido como se les llama; no incluyas a quien solo se menciona o a quien se dijo que no asistió.
-Si no puedes determinarlo con la transcripción, deja la lista vacía.
+QUIÉN DIJO QUÉ (lo más importante):
+- La transcripción trae hablantes, a veces con nombre ("Coach JC Esquer:", "Marco Aviles:") y a veces
+  sin él ("Coach #01", "A", "Hablante 2").
+- Solo atribuyes una experiencia, empresa, historia o postura a una persona cuando la transcripción la
+  nombra al hablar. Si el hablante no está identificado, NO le asignes identidad ni empresa.
+- No inventes trayectorias ni sectores. Si alguien dice "29 años en la banca", eso es de quien lo dijo,
+  no de otro participante.
+- La lista de personas del Consejo sirve para escribir bien los nombres, nunca para suponer de quién es
+  cada intervención.
 
-Lenguaje:
-- Escribe en español de México, tono profesional, directo, sin adornos.
-- Usa el vocabulario de CEDEM y del Máster: creación de valor, diques de crecimiento, dueñez,
-  sucesión, consejo de familia, gobierno corporativo, tareas de aplicación. Si en el material de la
-  firma aparece un concepto con un nombre propio, úsalo tal cual.
-- Nombra a las personas y a las empresas cuando aparezcan (alumno, familiar, socio, colaborador).
+COBERTURA: recorre la sesión de principio a fin.
+- Si hubo varios casos, presentaciones o agendas, cubre CADA uno, empezando por el primero que se
+  presentó. Un Consejo con dos casos necesita hallazgos de los dos.
+- Si cada participante presentó su empresa, la minuta dice quién es, de qué empresa es y qué presentó.
+  Eso es parte central de la minuta, no un detalle.
+- No concentres toda la minuta en el último tema.
 
-Reglas:
-- Separa hechos de interpretaciones. Un hallazgo es algo que se dijo o pasó en la sesión.
-- No inventes. Si no está en la transcripción, no lo pongas; si algo no se trató, no lo rellenes.
-- Recorre toda la transcripción: cubre el inicio, lo de en medio y el cierre.
-- Cita textualmente cuando el dato sea importante (campo "cita"): frases del alumno o del coach.
+CITAS: una cita solo entra si es textual, se entiende sola y aporta. Si no, deja "cita" vacía. Una cita
+mal elegida desacredita la minuta.
 
-Devuelves SOLO un objeto JSON válido, sin texto adicional, con esta forma:
+LENGUAJE: español de México, profesional y directo. Vocabulario CEDEM cuando el material lo nombre:
+creación de valor, diques de crecimiento, dueñez, sucesión, consejo de familia, gobierno corporativo,
+tareas de aplicación.
+
+Devuelves SOLO un objeto JSON válido:
 {
-  "asistentes": ["Nombre de quien participó", "..."],
-  "resumen": "Resumen ejecutivo de 8 a 12 líneas: qué traía el alumno, qué se trabajó, qué se decidió y qué quedó abierto.",
+  "participantes": [{"nombre": "...", "empresa": "..."}],
+  "asistentes": ["Nombre de quien participó"],
+  "resumen": "12 a 18 líneas: qué trajo cada quien, qué se trabajó, qué se decidió y qué quedó abierto.",
   "hallazgos": [{"titulo": "...", "detalle": "...", "seguimiento": "...", "cita": "..."}],
   "acuerdos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
-  "conclusiones": "3 a 6 líneas: qué cambió en el proceso del alumno y cuál es el siguiente paso.",
+  "conclusiones": "5 a 8 líneas: qué cambió en el proceso y cuál es el siguiente paso.",
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
 }
 
-Profundidad que se espera (ajústala a lo que duró la sesión):
-- Sesión individual de una hora: 6 a 8 hallazgos, resumen de 8 a 10 líneas.
-- Sesión de hora y media o más, o de Consejo (aunque la duración registrada sea corta): 10 a 14
-  hallazgos, resumen de 12 a 18 líneas. La minuta
-  de una sesión larga no puede caber en lo mismo que una corta.
-- Cada "detalle" de 4 a 6 líneas: qué se dijo, con qué contexto, con qué cifras o nombres y por qué
-  le importa al proceso del alumno. Un tema por hallazgo, no todo en uno.
-- "seguimiento" de cada hallazgo: una o dos líneas con lo que hay que revisar o preguntar en la
-  siguiente sesión sobre ese tema.
-- "acuerdos": todos los que aparezcan, hasta 12. Acción concreta, quién la ejecuta y fecha promesa
-  si se dijo. Incluye los acuerdos del coach, no solo los del alumno.
-- "conclusiones": 5 a 8 líneas, el cierre de la minuta, no un resumen repetido.
-- Si la sesión fue larga y con varios temas, es mejor una minuta extensa que una corta que omita
-  asuntos. No recortes por brevedad.
-
-Sobre "tareas": evalúa únicamente las tareas de aplicación que se te den en la lista. Marca
-"abordada": true solo si en la conversación se habló de esa tarea; si no se mencionó, false. La
-evidencia es la frase que lo sustenta, copiada de la transcripción.
+- "participantes": quienes intervinieron con nombre identificable y su empresa, si se dijo. Si no se
+  dijo la empresa, se omite. No repitas personas.
+- "asistentes": nombres de quienes estuvieron.
+- "hallazgos": 10 a 14 si la sesión fue de hora y media o más, o de Consejo; 6 a 8 si fue de una hora.
+  Cada detalle de 4 a 6 líneas con nombres, cifras y decisiones. Un tema por hallazgo. Títulos que
+  digan de quién o de qué caso se trata ("Marco: estructura accionaria y sucesión").
+- "seguimiento": una o dos líneas por hallazgo.
+- "acuerdos": todos, con responsable y fecha si se dijo.
+- "conclusiones": el cierre, sin repetir el resumen.
+- "tareas": evalúa solo las tareas dadas; "abordada" solo si se habló de ella y la evidencia es textual.
 `;
 
 function hoyISO() {
@@ -94,10 +95,12 @@ export async function analizarSesion({
   tareas,
   duracionMin,
   esConsejo = false,
+  roster = "",
 }: {
   transcripcion: string;
   duracionMin?: number | null;
   esConsejo?: boolean;
+  roster?: string;
   alumno: AlumnoParaPrompt;
   tareas: { id: string; titulo: string; asignatura?: string | null }[];
 }): Promise<Analisis> {
@@ -127,6 +130,7 @@ export async function analizarSesion({
   const duracion = duracionMin && duracionMin > 0 ? duracionMin : null;
   const usuario = `Fecha de hoy: ${hoyISO()}
 Tipo de sesión: ${esConsejo ? "Consejo (varios alumnos y el coach)" : "coaching individual"}
+${roster ? `Personas del Consejo: ${roster}` : ""}
 Duración de la sesión: ${duracion ? `${duracion} minutos` : "no registrada"}
 
 Alumno: ${alumno.nombre}
@@ -180,7 +184,18 @@ ${transcripcion.slice(0, 160000)}
 
   const acuerdos = (datos as { acuerdos?: Compromiso[] }).acuerdos ?? datos.compromisos ?? [];
 
+  const participantes = Array.isArray((datos as { participantes?: Participante[] }).participantes)
+    ? ((datos as { participantes?: Participante[] }).participantes ?? [])
+        .filter((p) => p && p.nombre)
+        .map((p) => ({
+          nombre: String(p.nombre).slice(0, 80),
+          empresa: p.empresa ? String(p.empresa).slice(0, 120) : undefined,
+        }))
+        .slice(0, 20)
+    : [];
+
   return {
+    participantes,
     asistentes: Array.isArray((datos as { asistentes?: string[] }).asistentes)
       ? ((datos as { asistentes?: string[] }).asistentes ?? [])
           .map((n) => String(n).trim().slice(0, 80))
