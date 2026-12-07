@@ -73,10 +73,21 @@ Devuelves SOLO un objeto JSON válido:
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
 }
 
-- "participantes": quienes intervinieron con nombre identificable y su empresa, si se dijo. Si no se
-  dijo la empresa, se omite. No repitas personas.
+- "participantes": TODAS las personas que intervinieron con nombre identificable, con su empresa si se dijo.
+  Es obligatorio que venga esta lista, aunque quede corta. Nunca la omitas.
+
+AUTORREVISIÓN antes de cerrar el JSON (obligatorio):
+- Cuenta los hallazgos por persona. Si alguien que presentó su caso tiene menos de 2, agrégalos.
+- Si el resumen no menciona a cada persona que presentó, reescríbelo para que sí.
+- Verifica que ningún hallazgo atribuya una experiencia que la transcripción no le da a esa persona.
+
+REPARTO DE HALLAZGOS (obligatorio):
+- Cada persona que presentó su caso lleva AL MENOS 2 hallazgos, y ninguno pasa de 5.
+- Antes de responder, cuenta cuántos hallazgos tiene cada persona y corrige el reparto.
+- Si el Consejo trató dos casos, la minuta lleva hallazgos de los DOS, no de uno solo.
+- Recorre en orden cronológico: el primero que presentó va primero en la minuta.
 - "asistentes": nombres de quienes estuvieron.
-- "hallazgos": 10 a 14 si la sesión fue de hora y media o más, o de Consejo; 6 a 8 si fue de una hora.
+- "hallazgos": 8 a 12 si la sesión fue de hora y media o más, o de Consejo; 6 a 8 si fue de una hora.
   Cada detalle de 4 a 6 líneas con nombres, cifras y decisiones. Un tema por hallazgo. Títulos que
   digan de quién o de qué caso se trata ("Marco: estructura accionaria y sucesión").
 - "seguimiento": una o dos líneas por hallazgo.
@@ -153,6 +164,7 @@ ${transcripcion.slice(0, 160000)}
     body: JSON.stringify({
       model: modeloMinuta(),
       temperature: 0.2,
+      max_tokens: 6000,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SISTEMA },

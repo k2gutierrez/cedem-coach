@@ -307,11 +307,19 @@ export async function analizarGuardada({
   // Si la columna de asistentes todavía no existe, se guarda lo demás igual.
   const conAsistentes = await db
     .from("sesiones")
-    .update({ ...cambios, asistentes: asistentes.length ? asistentes : null })
+    .update({
+      ...cambios,
+      asistentes: asistentes.length ? asistentes : null,
+      participantes: analisis.participantes.length ? analisis.participantes : null,
+    })
     .eq("id", sesionId);
 
   if (conAsistentes.error) {
-    await db.from("sesiones").update(cambios).eq("id", sesionId);
+    // Respaldo por si la base todavía no tiene las columnas nuevas.
+    await db
+      .from("sesiones")
+      .update({ ...cambios, asistentes: asistentes.length ? asistentes : null })
+      .eq("id", sesionId);
   }
 
   await db.from("hallazgos").delete().eq("sesion_id", sesionId);
