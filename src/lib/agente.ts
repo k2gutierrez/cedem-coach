@@ -171,6 +171,36 @@ const limpiarTexto = (t: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/**
+ * ¿Se habló del tema de la tarea? Se busca por palabras del título de la tarea,
+ * no por lo que diga el modelo. Hacen falta al menos dos palabras propias.
+ */
+function temaEnTranscripcion(titulo: string, transcripcion: string): { cubierta: boolean; evidencia?: string } {
+  const inutiles = new Set([
+    "para", "como", "sobre", "desde", "entre", "hacia", "donde", "cuando", "porque", "tarea",
+    "aplicacion", "aplicación", "diagnostico", "diagnóstico", "proyecto", "proyectos", "valor",
+    "ecv", "cmd", "s3", "s4", "s1", "s2", "ta01", "ta02", "ta03", "ta04", "ta05", "ta06", "ta07",
+    "ta08", "ta09", "ta10",
+  ]);
+
+  const palabras = limpiarTexto(titulo)
+    .split(" ")
+    .filter((p) => p.length > 4 && !inutiles.has(p));
+
+  if (!palabras.length) return { cubierta: false };
+
+  const fuente = limpiarTexto(transcripcion);
+  const presentes = [...new Set(palabras)].filter((p) => fuente.includes(p));
+  if (presentes.length < 2) return { cubierta: false };
+
+  // Se toma un fragmento del texto original alrededor de la primera coincidencia.
+  const posicion = transcripcion.toLowerCase().indexOf(presentes[0]);
+  const inicio = Math.max(0, posicion - 120);
+  const evidencia = transcripcion.slice(inicio, inicio + 260).replace(/\s+/g, " ").trim();
+
+  return { cubierta: true, evidencia };
+}
+
 /** Una cita solo vale si de verdad está en la transcripción. */
 function citaExiste(cita: string | undefined, transcripcion: string): boolean {
   if (!cita) return false;
@@ -361,11 +391,23 @@ Escribe dos hallazgos por cada una de esas personas, con citas textuales de la t
       })),
     tareas: (datos.tareas || [])
       .filter((t) => t && ids.has(String(t.tarea_id)))
-      .map((t) => ({
-        tarea_id: String(t.tarea_id),
-        abordada: Boolean(t.abordada),
-        evidencia: t.evidencia && citaExiste(String(t.evidencia), transcripcion) ? String(t.evidencia).slice(0, 400) : undefined,
-        confianza: t.confianza === "alta" || t.confianza === "media" || t.confianza === "baja" ? t.confianza : undefined,
-      })),
+      .map((t) => {
+        const tarea = tareas.find((x) => x.id === String(t.tarea_id));
+        const tema = tarea ? temaEnTranscripcion(tarea.titulo, transcripcion) : { cubierta: false };
+
+        // Se marca solo si el tema aparece en la transcripción; si el modelo trajo
+        // una cita verificable, se usa esa como evidencia.
+        const citaModelo =
+          t.evidencia && citaExiste(String(t.evidencia), transcripcion)
+            ? String(t.evidencia).slice(0, 400)
+            : undefined;
+
+        return {
+          tarea_id: String(t.tarea_id),
+          abordada: tema.cubierta,
+          evidencia: citaModelo ?? (tema.cubierta ? tema.evidencia?.slice(0, 400) : undefined),
+          confianza: tema.cubierta ? (t.confianza ?? "media") : "baja",
+        };
+      }),
   };
 }
