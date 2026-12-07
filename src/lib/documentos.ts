@@ -297,7 +297,7 @@ export async function minutaPDF({
   if (tareas.length) {
     seccion("Tareas de aplicación");
     for (const t of tareas) {
-      texto(`${t.abordada ? "☑" : "☐"} ${t.titulo}`, { size: 10.5 });
+      texto(`${t.abordada ? "[x]" : "[ ]"} ${t.titulo}`, { size: 10.5 });
       y -= 3;
     }
     y -= 6;
