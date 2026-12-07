@@ -10,6 +10,8 @@ export type SesionDoc = {
   tipo?: string | null;
   asistentes?: string[] | null;
   participantes?: { nombre: string; empresa?: string }[] | null;
+  temas_abiertos?: string[] | null;
+  riesgos?: string[] | null;
   resumen_ejecutivo?: string | null;
   conclusiones?: string | null;
   nota_coach?: string | null;
@@ -272,6 +274,24 @@ export async function minutaPDF({
       fila([c.texto, c.responsable || "—", c.fecha ? fechaBonita(c.fecha) : "—"], false);
       if (i === compromisos.length - 1) y -= 12;
     });
+  }
+
+  if (sesion.temas_abiertos?.length) {
+    seccion("Temas abiertos");
+    for (const t of sesion.temas_abiertos) {
+      texto(`• ${t}`, { size: 10.5 });
+      y -= 2;
+    }
+    y -= 6;
+  }
+
+  if (sesion.riesgos?.length) {
+    seccion("Riesgos y dependencias");
+    for (const t of sesion.riesgos) {
+      texto(`• ${t}`, { size: 10.5 });
+      y -= 2;
+    }
+    y -= 6;
   }
 
   if (tareas.length) {
@@ -644,6 +664,20 @@ export async function minutaDOCX({
         ],
       })
     );
+  }
+
+  if (sesion.temas_abiertos?.length) {
+    cuerpo.push(titulo("Temas abiertos"));
+    for (const t of sesion.temas_abiertos) {
+      cuerpo.push(new Paragraph({ text: `• ${t}`, spacing: { after: 60 } }));
+    }
+  }
+
+  if (sesion.riesgos?.length) {
+    cuerpo.push(titulo("Riesgos y dependencias"));
+    for (const t of sesion.riesgos) {
+      cuerpo.push(new Paragraph({ text: `• ${t}`, spacing: { after: 60 } }));
+    }
   }
 
   if (sesion.conclusiones) {

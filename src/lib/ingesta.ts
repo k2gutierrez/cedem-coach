@@ -145,6 +145,30 @@ export async function guardarArchivo({
   return { ok: true, sesionId: creada.id, alumnoId: esConsejo ? null : alumnoId, caracteres: leido.caracteres };
 }
 
+/** Notas y documentos que el coach subió de esa sesión o de ese alumno. */
+async function notasParaMinuta(
+  sesionId: string,
+  alumnoId: string | null,
+  coachId: string
+): Promise<string> {
+  // Notas de esa sesión, del alumno y del espacio del Consejo del coach.
+  const filtros = [`sesion_id.eq.${sesionId}`];
+  if (alumnoId) filtros.push(`alumno_id.eq.${alumnoId}`);
+  else filtros.push(`and(coach_id.eq.${coachId},alumno_id.is.null,sesion_id.is.null)`);
+
+  const { data } = await db
+    .from("anexos")
+    .select("nombre, texto, sesion_id, alumno_id")
+    .or(filtros.join(","))
+    .order("creado_en", { ascending: false })
+    .limit(8);
+
+  return (data ?? [])
+    .filter((a) => (a.texto ?? "").trim().length > 20)
+    .map((a) => `— ${a.nombre}: ${String(a.texto).slice(0, 1200)}`)
+    .join("\n\n");
+}
+
 /** Lista de personas que pueden aparecer en la sesión, para que el modelo las nombre bien. */
 async function rosterDeSesion(
   coachId: string,
@@ -288,6 +312,7 @@ export async function analizarGuardada({
       duracionMin: sesion.duracion_min,
       esConsejo: sesion.tipo === "consejo",
       roster: await rosterDeSesion(sesion.coach_id, sesion.tipo === "consejo", alumno),
+      notasCoach: await notasParaMinuta(sesionId, sesion.alumno_id, sesion.coach_id),
       tareas: tareas.map((t) => ({ id: t.id, titulo: t.titulo, asignatura: (t as { asignatura?: string }).asignatura })),
     });
   } catch (e) {
@@ -304,22 +329,27 @@ export async function analizarGuardada({
     nota_coach: analisis.nota || null,
   };
 
-  // Si la columna de asistentes todavía no existe, se guarda lo demás igual.
-  const conAsistentes = await db
-    .from("sesiones")
-    .update({
+  // Se guarda en orden: si la base todavía no tiene alguna columna nueva, se omite.
+  const intentos = [
+    {
       ...cambios,
       asistentes: asistentes.length ? asistentes : null,
       participantes: analisis.participantes.length ? analisis.participantes : null,
-    })
-    .eq("id", sesionId);
+      temas_abiertos: analisis.temasAbiertos.length ? analisis.temasAbiertos : null,
+      riesgos: analisis.riesgos.length ? analisis.riesgos : null,
+    },
+    {
+      ...cambios,
+      asistentes: asistentes.length ? asistentes : null,
+      participantes: analisis.participantes.length ? analisis.participantes : null,
+    },
+    { ...cambios, asistentes: asistentes.length ? asistentes : null },
+    cambios,
+  ];
 
-  if (conAsistentes.error) {
-    // Respaldo por si la base todavía no tiene las columnas nuevas.
-    await db
-      .from("sesiones")
-      .update({ ...cambios, asistentes: asistentes.length ? asistentes : null })
-      .eq("id", sesionId);
+  for (const intento of intentos) {
+    const { error } = await db.from("sesiones").update(intento).eq("id", sesionId);
+    if (!error) break;
   }
 
   await db.from("hallazgos").delete().eq("sesion_id", sesionId);

@@ -15,6 +15,8 @@ export type Participante = { nombre: string; empresa?: string };
 
 export type Analisis = {
   participantes: Participante[];
+  temasAbiertos: string[];
+  riesgos: string[];
   asistentes: string[];
   resumen: string;
   conclusiones: string;
@@ -58,6 +60,19 @@ COBERTURA: recorre la sesión de principio a fin.
 CITAS: una cita solo entra si es textual, se entiende sola y aporta. Si no, deja "cita" vacía. Una cita
 mal elegida desacredita la minuta.
 
+SEPARA SIN MEZCLAR:
+- Decisiones y acuerdos expresos: solo lo que se cerró en la sesión.
+- Ideas, hipótesis y propuestas: lo que se discutió sin acordarse. Nunca lo presentes como acuerdo.
+- Preguntas abiertas, datos que faltan y asuntos por decidir: van en "temas_abiertos".
+- Riesgos, dependencias y tensiones: van en "riesgos".
+- Una sugerencia tuya no es un acuerdo del alumno. No la atribuyas a nadie.
+
+FIDELIDAD:
+- Conserva nombres, cifras, fechas y decisiones tal como se dijeron; no redondees ni interpretes.
+- Si un compromiso no tiene responsable o fecha, escribe "no se especificó responsable" o "no se
+  especificó fecha límite". No inventes ninguna de las dos.
+- Distingue a los asistentes de las personas que solo se mencionan.
+
 LENGUAJE: español de México, profesional y directo. Vocabulario CEDEM cuando el material lo nombre:
 creación de valor, diques de crecimiento, dueñez, sucesión, consejo de familia, gobierno corporativo,
 tareas de aplicación.
@@ -68,6 +83,8 @@ Devuelves SOLO un objeto JSON válido:
   "asistentes": ["Nombre de quien participó"],
   "resumen": "12 a 18 líneas: qué trajo cada quien, qué se trabajó, qué se decidió y qué quedó abierto.",
   "hallazgos": [{"titulo": "...", "detalle": "...", "seguimiento": "...", "cita": "..."}],
+  "temas_abiertos": ["Pregunta o asunto por decidir"],
+  "riesgos": ["Riesgo, dependencia o tensión"],
   "acuerdos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
   "conclusiones": "5 a 8 líneas: qué cambió en el proceso y cuál es el siguiente paso.",
   "tareas": [{"tarea_id": "...", "abordada": true, "evidencia": "...", "confianza": "alta|media|baja"}]
@@ -91,7 +108,10 @@ REPARTO DE HALLAZGOS (obligatorio):
   Cada detalle de 4 a 6 líneas con nombres, cifras y decisiones. Un tema por hallazgo. Títulos que
   digan de quién o de qué caso se trata ("Marco: estructura accionaria y sucesión").
 - "seguimiento": una o dos líneas por hallazgo.
-- "acuerdos": todos, con responsable y fecha si se dijo.
+- "acuerdos": todos los cerrados; responsable y fecha solo si se dijeron.
+- "temas_abiertos": 3 a 8 preguntas o asuntos que quedaron por resolver, con nombre de quién los
+  planteó si se sabe.
+- "riesgos": 2 a 6 riesgos o dependencias mencionadas, sin inventar.
 - "conclusiones": el cierre, sin repetir el resumen.
 - "tareas": evalúa solo las tareas dadas; "abordada" solo si se habló de ella y la evidencia es textual.
 `;
@@ -158,11 +178,13 @@ export async function analizarSesion({
   duracionMin,
   esConsejo = false,
   roster = "",
+  notasCoach = "",
 }: {
   transcripcion: string;
   duracionMin?: number | null;
   esConsejo?: boolean;
   roster?: string;
+  notasCoach?: string;
   alumno: AlumnoParaPrompt;
   tareas: { id: string; titulo: string; asignatura?: string | null }[];
 }): Promise<Analisis> {
@@ -201,6 +223,9 @@ ${alumno.reto ? `Reto declarado: ${alumno.reto}` : ""}
 ${alumno.etapa ? `Etapa: ${alumno.etapa}` : ""}
 
 ${marco ? `Lenguaje y marco de la firma (usa este vocabulario):\n${marco}\n` : ""}
+${notasCoach ? `NOTAS Y DOCUMENTOS DEL COACH (fuente primaria: si aportan un dato, decisión o acuerdo que
+la transcripción no tiene, inclúyelo en la minuta; si contradicen la transcripción, sigue la nota y
+deja constancia de la diferencia):\n${notasCoach}\n` : ""}
 Tareas de aplicación a evaluar:
 ${listaTareas}
 
@@ -288,6 +313,18 @@ Escribe dos hallazgos por cada una de esas personas, con citas textuales de la t
           .map((n) => String(n).trim().slice(0, 80))
           .filter(Boolean)
           .slice(0, 20)
+      : [],
+    temasAbiertos: Array.isArray((datos as { temas_abiertos?: string[] }).temas_abiertos)
+      ? ((datos as { temas_abiertos?: string[] }).temas_abiertos ?? [])
+          .map((t) => String(t).trim().slice(0, 240))
+          .filter(Boolean)
+          .slice(0, 10)
+      : [],
+    riesgos: Array.isArray((datos as { riesgos?: string[] }).riesgos)
+      ? ((datos as { riesgos?: string[] }).riesgos ?? [])
+          .map((t) => String(t).trim().slice(0, 240))
+          .filter(Boolean)
+          .slice(0, 8)
       : [],
     resumen: resumenBase,
     conclusiones: String(datos.conclusiones || "").trim(),
