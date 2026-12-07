@@ -100,6 +100,57 @@ function hoyISO() {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Una llamada al modelo que devuelve el JSON ya parseado. */
+async function pedirJSON(sistema: string, usuario: string): Promise<Record<string, unknown>> {
+  const r = await fetch(URL_CHAT, {
+    method: "POST",
+    headers: cabecerasIA(),
+    body: JSON.stringify({
+      model: modeloMinuta(),
+      temperature: 0.2,
+      max_tokens: 6000,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: sistema },
+        { role: "user", content: usuario },
+      ],
+    }),
+  });
+
+  if (!r.ok) {
+    const detalle = (await r.text()).slice(0, 200);
+    throw new ErrorIngesta("analisis_fallo", `El agente no respondió (${r.status}). ${detalle}`);
+  }
+
+  const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+  const crudo = j.choices?.[0]?.message?.content || "{}";
+
+  try {
+    return JSON.parse(crudo) as Record<string, unknown>;
+  } catch {
+    throw new ErrorIngesta("analisis_json", "El agente devolvió algo ilegible. Intenta de nuevo.");
+  }
+}
+
+const limpiarTexto = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Una cita solo vale si de verdad está en la transcripción. */
+function citaExiste(cita: string | undefined, transcripcion: string): boolean {
+  if (!cita) return false;
+  const buscada = limpiarTexto(cita);
+  if (buscada.length < 12) return false;
+  if (limpiarTexto(transcripcion).includes(buscada)) return true;
+  const mitad = buscada.slice(0, Math.max(40, Math.floor(buscada.length * 0.6)));
+  return limpiarTexto(transcripcion).includes(mitad);
+}
+
 export async function analizarSesion({
   transcripcion,
   alumno,
@@ -158,35 +209,11 @@ Transcripción completa de la sesión:
 ${transcripcion.slice(0, 160000)}
 """`;
 
-  const r = await fetch(URL_CHAT, {
-    method: "POST",
-    headers: cabecerasIA(),
-    body: JSON.stringify({
-      model: modeloMinuta(),
-      temperature: 0.2,
-      max_tokens: 6000,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SISTEMA },
-        { role: "user", content: usuario },
-      ],
-    }),
-  });
-
-  if (!r.ok) {
-    const detalle = (await r.text()).slice(0, 200);
-    throw new ErrorIngesta("analisis_fallo", `El agente no respondió (${r.status}). ${detalle}`);
-  }
-
-  const j = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-  const crudo = j.choices?.[0]?.message?.content || "{}";
-
-  let datos: Partial<Analisis>;
-  try {
-    datos = JSON.parse(crudo);
-  } catch {
-    throw new ErrorIngesta("analisis_json", "El agente devolvió algo ilegible. Intenta de nuevo.");
-  }
+  const datos = (await pedirJSON(SISTEMA, usuario)) as Partial<Analisis> & {
+    acuerdos?: Compromiso[];
+    participantes?: Participante[];
+    conclusiones?: string;
+  };
 
   if (!String(datos.resumen || "").trim() && !(datos.hallazgos || []).length) {
     throw new ErrorIngesta("analisis_vacio", "El agente no devolvió un análisis. Intenta de nuevo.");
@@ -194,10 +221,8 @@ ${transcripcion.slice(0, 160000)}
 
   const ids = new Set(tareas.map((t) => t.id));
 
-  const acuerdos = (datos as { acuerdos?: Compromiso[] }).acuerdos ?? datos.compromisos ?? [];
-
-  const participantes = Array.isArray((datos as { participantes?: Participante[] }).participantes)
-    ? ((datos as { participantes?: Participante[] }).participantes ?? [])
+  const participantes: Participante[] = Array.isArray(datos.participantes)
+    ? (datos.participantes as Participante[])
         .filter((p) => p && p.nombre)
         .map((p) => ({
           nombre: String(p.nombre).slice(0, 80),
@@ -205,6 +230,56 @@ ${transcripcion.slice(0, 160000)}
         }))
         .slice(0, 20)
     : [];
+
+  const mapearHallazgo = (h: Hallazgo): Hallazgo => ({
+    titulo: String(h.titulo).slice(0, 160),
+    detalle: String(h.detalle || "").slice(0, 1200),
+    seguimiento: h.seguimiento ? String(h.seguimiento).slice(0, 600) : undefined,
+    cita: h.cita && citaExiste(String(h.cita), transcripcion) ? String(h.cita).slice(0, 400) : undefined,
+  });
+
+  let hallazgos: Hallazgo[] = (datos.hallazgos ?? [])
+    .filter((h) => h && h.titulo)
+    .map(mapearHallazgo);
+
+  // Cobertura: si alguien que presentó quedó sin hallazgos, se pide una segunda pasada.
+  const personas = participantes.map((p) => p.nombre).filter((n) => !/coach/i.test(n));
+  const sinCubrir = personas.filter((nombre) => {
+    const corto = limpiarTexto(nombre).split(" ")[0];
+    return corto.length > 3 && !hallazgos.some((h) => limpiarTexto(`${h.titulo} ${h.detalle}`).includes(corto));
+  });
+
+  if (sinCubrir.length && hallazgos.length < 16) {
+    try {
+      const extra = (await pedirJSON(
+        `${SISTEMA}
+
+SEGUNDA PASADA: la minuta se quedó corta con algunas personas. Devuelve SOLO el JSON con
+"hallazgos" (dos por cada persona de la lista, con detalle, seguimiento y cita textual) y, si hace
+falta, "acuerdos" adicionales. No repitas los hallazgos que ya existen.`,
+        `${usuario}
+
+Ya hay ${hallazgos.length} hallazgos, entre ellos:
+${hallazgos.map((h) => `- ${h.titulo}`).join("\n")}
+
+Faltó cubrir a: ${sinCubrir.join(", ")}.
+Escribe dos hallazgos por cada una de esas personas, con citas textuales de la transcripción.`
+      )) as { hallazgos?: Hallazgo[]; acuerdos?: Compromiso[] };
+
+      const nuevos = (extra.hallazgos ?? [])
+        .filter((h) => h && h.titulo)
+        .map(mapearHallazgo)
+        .filter((h) => !hallazgos.some((x) => limpiarTexto(x.titulo) === limpiarTexto(h.titulo)));
+
+      hallazgos = [...hallazgos, ...nuevos].slice(0, 16);
+      if (extra.acuerdos?.length) datos.acuerdos = [...(datos.acuerdos ?? []), ...extra.acuerdos];
+    } catch {
+      /* si la segunda pasada falla, se entrega lo que ya hay */
+    }
+  }
+
+  const acuerdos = datos.acuerdos ?? [];
+  const resumenBase = String(datos.resumen || "").trim();
 
   return {
     participantes,
@@ -214,21 +289,13 @@ ${transcripcion.slice(0, 160000)}
           .filter(Boolean)
           .slice(0, 20)
       : [],
-    resumen: String(datos.resumen || "").trim(),
-    conclusiones: String((datos as { conclusiones?: string }).conclusiones || "").trim(),
+    resumen: resumenBase,
+    conclusiones: String(datos.conclusiones || "").trim(),
     nota: String((datos as { nota?: string }).nota || "").trim(),
-    hallazgos: (datos.hallazgos || [])
-      .filter((h) => h && h.titulo)
-      .slice(0, 8)
-      .map((h) => ({
-        titulo: String(h.titulo).slice(0, 160),
-        detalle: String(h.detalle || "").slice(0, 1200),
-        seguimiento: h.seguimiento ? String(h.seguimiento).slice(0, 600) : undefined,
-        cita: h.cita ? String(h.cita).slice(0, 400) : undefined,
-      })),
+    hallazgos,
     compromisos: (acuerdos || [])
       .filter((c) => c && c.texto)
-      .slice(0, 10)
+      .slice(0, 12)
       .map((c) => ({
         texto: String(c.texto).slice(0, 300),
         responsable: c.responsable ? String(c.responsable).slice(0, 80) : undefined,
@@ -239,7 +306,7 @@ ${transcripcion.slice(0, 160000)}
       .map((t) => ({
         tarea_id: String(t.tarea_id),
         abordada: Boolean(t.abordada),
-        evidencia: t.evidencia ? String(t.evidencia).slice(0, 400) : undefined,
+        evidencia: t.evidencia && citaExiste(String(t.evidencia), transcripcion) ? String(t.evidencia).slice(0, 400) : undefined,
         confianza: t.confianza === "alta" || t.confianza === "media" || t.confianza === "baja" ? t.confianza : undefined,
       })),
   };
