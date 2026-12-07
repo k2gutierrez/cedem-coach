@@ -215,25 +215,74 @@ export async function minutaPDF({
   if (hallazgos.length) {
     seccion("Hallazgos y seguimiento");
 
-    // Agrupados por persona: el nombre va una sola vez como subtítulo.
+    // Agrupados por persona, con una banda por cada una.
+    const empresas = new Map<string, string>();
+    for (const p of sesion.participantes ?? []) {
+      if (p.empresa) empresas.set(p.nombre.trim().toLowerCase(), p.empresa);
+    }
+
     const grupos = new Map<string, Hallazgo[]>();
     for (const h of hallazgos) {
       const clave = (h.persona ?? "").trim() || "General";
       grupos.set(clave, [...(grupos.get(clave) ?? []), h]);
     }
 
+    let numeroPersona = 0;
     for (const [persona, lista] of grupos) {
-      asegurar(50);
+      numeroPersona += 1;
+      const empresa = empresas.get(persona.toLowerCase()) ?? "";
+
+      const altoBanda = 26;
+      asegurar(altoBanda + 50);
       y -= 6;
-      texto(persona, { font: negrita, size: 11.5, color: AZUL });
-      y -= 2;
+      pagina.drawRectangle({
+        x: MARGEN,
+        y: y - 14,
+        width: UTIL,
+        height: altoBanda,
+        color: rgb(0.93, 0.96, 1),
+        borderColor: rgb(0.85, 0.9, 0.97),
+        borderWidth: 0.6,
+      });
+
+      pagina.drawText(`${numeroPersona}. ${persona}`, {
+        x: MARGEN + 10,
+        y: y - 7,
+        size: 11.5,
+        font: negrita,
+        color: AZUL,
+      });
+
+      if (empresa) {
+        const anchoNombre = negrita.widthOfTextAtSize(`${numeroPersona}. ${persona}`, 11.5);
+        pagina.drawText(empresa, {
+          x: MARGEN + 10 + anchoNombre + 10,
+          y: y - 7,
+          size: 9,
+          font: normal,
+          color: GRIS,
+        });
+      }
+
+      y -= altoBanda + 12;
+
       lista.forEach((h, i) => {
-        texto(`${i + 1}. ${h.titulo}`, { font: negrita, size: 10.5 });
+        texto(`${numeroPersona}.${i + 1}  ${h.titulo}`, { font: negrita, size: 10.5 });
         if (h.detalle) texto(h.detalle, { color: NEGRO });
         if (h.seguimiento) texto(`Seguimiento: ${h.seguimiento}`, { size: 9.8, color: AZUL });
         if (h.cita) texto(`“${h.cita}”`, { size: 9.5, color: GRIS });
-        y -= 8;
+        y -= 10;
       });
+
+      // Línea separadora entre personas.
+      asegurar(14);
+      pagina.drawLine({
+        start: { x: MARGEN, y: y + 2 },
+        end: { x: ANCHO - MARGEN, y: y + 2 },
+        thickness: 0.5,
+        color: rgb(0.86, 0.89, 0.93),
+      });
+      y -= 8;
     }
   }
 
@@ -646,11 +695,19 @@ export async function minutaDOCX({
       grupos.set(clave, [...(grupos.get(clave) ?? []), h]);
     }
 
+    let numeroPersona = 0;
     for (const [persona, lista] of grupos) {
-      cuerpo.push(new Paragraph({ children: [new TextRun({ text: persona, bold: true, size: 24, color: "0B2F6B" })], spacing: { before: 220, after: 80 } }));
+      numeroPersona += 1;
+      cuerpo.push(
+        new Paragraph({
+          children: [new TextRun({ text: `${numeroPersona}. ${persona}`, bold: true, size: 24, color: "0B2F6B" })],
+          shading: { type: ShadingType.CLEAR, fill: "EDF4FE" },
+          spacing: { before: 260, after: 120 },
+        })
+      );
       lista.forEach((h, i) => {
         cuerpo.push(
-          new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${h.titulo}`, bold: true })] }),
+          new Paragraph({ children: [new TextRun({ text: `${numeroPersona}.${i + 1}  ${h.titulo}`, bold: true })] }),
           ...(h.detalle ? [new Paragraph({ text: h.detalle, spacing: { after: 80 } })] : []),
           ...(h.seguimiento
             ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })], spacing: { after: 80 } })]
