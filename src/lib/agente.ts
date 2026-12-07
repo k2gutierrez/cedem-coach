@@ -2,7 +2,7 @@ import { ErrorIngesta } from "./extraer";
 import { cabecerasIA, iaConfigurada, modeloMinuta, URL_CHAT } from "./ia";
 import { buscarMaterial } from "./material";
 
-export type Hallazgo = { titulo: string; detalle: string; seguimiento?: string; cita?: string };
+export type Hallazgo = { persona?: string; titulo: string; detalle: string; seguimiento?: string; cita?: string };
 export type Compromiso = { texto: string; responsable?: string; fecha?: string | null };
 export type CoberturaTarea = {
   tarea_id: string;
@@ -57,8 +57,13 @@ COBERTURA: recorre la sesión de principio a fin.
   Eso es parte central de la minuta, no un detalle.
 - No concentres toda la minuta en el último tema.
 
-CITAS: una cita solo entra si es textual, se entiende sola y aporta. Si no, deja "cita" vacía. Una cita
-mal elegida desacredita la minuta.
+CITAS: como máximo dos en toda la minuta, y solo si son textuales y aportan algo que no diga ya el
+detalle: una cifra, una decisión o una definición. Si la frase es de relleno, una muletilla o una
+anécdota, deja "cita" vacía. Es mejor una minuta sin citas que con citas irrelevantes.
+
+AGRUPACIÓN: los hallazgos van agrupados por persona. En "persona" va el nombre; en "titulo", solo el
+tema ("Estructura accionaria y sucesión"), sin repetir el nombre. Ordena por persona y, dentro de cada
+una, de lo más importante a lo menos.
 
 SEPARA SIN MEZCLAR:
 - Decisiones y acuerdos expresos: solo lo que se cerró en la sesión.
@@ -82,7 +87,7 @@ Devuelves SOLO un objeto JSON válido:
   "participantes": [{"nombre": "...", "empresa": "..."}],
   "asistentes": ["Nombre de quien participó"],
   "resumen": "12 a 18 líneas: qué trajo cada quien, qué se trabajó, qué se decidió y qué quedó abierto.",
-  "hallazgos": [{"titulo": "...", "detalle": "...", "seguimiento": "...", "cita": "..."}],
+  "hallazgos": [{"persona": "A quién corresponde", "titulo": "El tema, sin repetir el nombre", "detalle": "...", "seguimiento": "...", "cita": "..."}],
   "temas_abiertos": ["Pregunta o asunto por decidir"],
   "riesgos": ["Riesgo, dependencia o tensión"],
   "acuerdos": [{"texto": "...", "responsable": "...", "fecha": "AAAA-MM-DD o null"}],
@@ -105,6 +110,7 @@ REPARTO DE HALLAZGOS (obligatorio):
 - Recorre en orden cronológico: el primero que presentó va primero en la minuta.
 - "asistentes": nombres de quienes estuvieron.
 - "hallazgos": 8 a 12 si la sesión fue de hora y media o más, o de Consejo; 6 a 8 si fue de una hora.
+  Agrupados por persona, con el nombre una sola vez en el campo "persona".
   Cada detalle de 4 a 6 líneas con nombres, cifras y decisiones. Un tema por hallazgo. Títulos que
   digan de quién o de qué caso se trata ("Marco: estructura accionaria y sucesión").
 - "seguimiento": una o dos líneas por hallazgo.
@@ -113,7 +119,11 @@ REPARTO DE HALLAZGOS (obligatorio):
   planteó si se sabe.
 - "riesgos": 2 a 6 riesgos o dependencias mencionadas, sin inventar.
 - "conclusiones": el cierre, sin repetir el resumen.
-- "tareas": evalúa solo las tareas dadas; "abordada" solo si se habló de ella y la evidencia es textual.
+- "tareas": evalúa únicamente las tareas de la lista, que ya existían en la fecha de la sesión.
+  Marca "abordada": true si en la sesión se trabajó EL TEMA de esa tarea, aunque no se diga su nombre
+  ni el código (por ejemplo, si se discutió mejora continua y discontinua, la tarea correspondiente va
+  en true). La evidencia es la frase donde se habla del tema, copiada de la transcripción. Si la tarea
+  es de otro mes o su tema no aparece, false.
 `;
 
 function hoyISO() {
@@ -257,6 +267,7 @@ ${transcripcion.slice(0, 160000)}
     : [];
 
   const mapearHallazgo = (h: Hallazgo): Hallazgo => ({
+    persona: h.persona ? String(h.persona).slice(0, 80) : undefined,
     titulo: String(h.titulo).slice(0, 160),
     detalle: String(h.detalle || "").slice(0, 1200),
     seguimiento: h.seguimiento ? String(h.seguimiento).slice(0, 600) : undefined,
@@ -301,6 +312,16 @@ Escribe dos hallazgos por cada una de esas personas, con citas textuales de la t
     } catch {
       /* si la segunda pasada falla, se entrega lo que ya hay */
     }
+  }
+
+  // Como máximo dos citas: se prefieren las que traen cifras o decisiones.
+  const conCita = hallazgos.filter((h) => h.cita);
+  if (conCita.length > 2) {
+    const orden = [...conCita].sort(
+      (a, b) => (b.cita && /\d/.test(b.cita) ? 1 : 0) - (a.cita && /\d/.test(a.cita) ? 1 : 0)
+    );
+    const conservar = new Set(orden.slice(0, 2));
+    hallazgos = hallazgos.map((h) => (h.cita && !conservar.has(h) ? { ...h, cita: undefined } : h));
   }
 
   const acuerdos = datos.acuerdos ?? [];

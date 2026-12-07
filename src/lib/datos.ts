@@ -156,6 +156,17 @@ export async function tareasDelMes(): Promise<Tarea[]> {
   return (data as Tarea[]) ?? [];
 }
 
+/** Tareas que ya existían en la fecha de la sesión (no las que se dejaron después). */
+export async function tareasHasta(fecha: string): Promise<Tarea[]> {
+  const { data } = await db
+    .from("tareas")
+    .select("id, titulo, asignatura, mes")
+    .or(`mes.lte.${fecha},mes.is.null`)
+    .order("mes", { ascending: true });
+
+  return (data as Tarea[]) ?? [];
+}
+
 export type Material = {
   id: string;
   titulo: string;

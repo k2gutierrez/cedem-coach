@@ -93,7 +93,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   if (formato === "minuta" || formato === "minuta-word") {
     const [{ data: hallazgos }, { data: compromisos }, tareas] = await Promise.all([
-      db.from("hallazgos").select("titulo, detalle, seguimiento, cita").eq("sesion_id", id),
+      db.from("hallazgos").select("persona, titulo, detalle, seguimiento, cita").eq("sesion_id", id).then(async (r) =>
+        r.error
+          ? db.from("hallazgos").select("titulo, detalle, seguimiento, cita").eq("sesion_id", id)
+          : r
+      ),
       db.from("compromisos").select("texto, responsable, fecha").eq("sesion_id", id),
       tareasDeSesion(id),
     ]);

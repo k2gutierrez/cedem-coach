@@ -1,7 +1,7 @@
 import { db } from "./supabase";
 import { analizarSesion } from "./agente";
 import { ErrorIngesta, extraer } from "./extraer";
-import { tareasDelMes } from "./datos";
+import { tareasHasta } from "./datos";
 import type { Usuario } from "./sesion";
 
 export const LIMITE_BYTES = 50 * 1024 * 1024; // 50 MB: lo que acepta el bucket
@@ -305,7 +305,7 @@ export async function analizarGuardada({
 
   let analisis;
   try {
-    const tareas = await tareasDelMes();
+    const tareas = await tareasHasta(sesion.fecha);
     analisis = await analizarSesion({
       transcripcion: sesion.transcripcion,
       alumno: contextoAlumno,
@@ -357,15 +357,20 @@ export async function analizarGuardada({
   await db.from("tarea_sesion").delete().eq("sesion_id", sesionId);
 
   if (analisis.hallazgos.length) {
-    await db.from("hallazgos").insert(
-      analisis.hallazgos.map((h) => ({
-        sesion_id: sesionId,
-        titulo: h.titulo,
-        detalle: h.detalle,
-        seguimiento: h.seguimiento ?? null,
-        cita: h.cita ?? null,
-      }))
-    );
+    const filas = analisis.hallazgos.map((h) => ({
+      sesion_id: sesionId,
+      persona: h.persona ?? null,
+      titulo: h.titulo,
+      detalle: h.detalle,
+      seguimiento: h.seguimiento ?? null,
+      cita: h.cita ?? null,
+    }));
+
+    // Si la base todavía no tiene la columna de persona, se guarda sin ella.
+    const { error } = await db.from("hallazgos").insert(filas);
+    if (error) {
+      await db.from("hallazgos").insert(filas.map(({ persona, ...resto }) => resto));
+    }
   }
 
   if (analisis.compromisos.length) {

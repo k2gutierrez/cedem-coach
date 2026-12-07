@@ -41,6 +41,7 @@ export type SesionDoc = {
   transcripcion?: string | null;
 };
 export type Hallazgo = {
+  persona?: string | null;
   titulo: string;
   detalle?: string | null;
   seguimiento?: string | null;
@@ -213,13 +214,27 @@ export async function minutaPDF({
 
   if (hallazgos.length) {
     seccion("Hallazgos y seguimiento");
-    hallazgos.forEach((h, i) => {
-      texto(`${i + 1}. ${h.titulo}`, { font: negrita, size: 10.5 });
-      if (h.detalle) texto(h.detalle, { color: NEGRO });
-      if (h.seguimiento) texto(`Seguimiento: ${h.seguimiento}`, { size: 9.8, color: AZUL });
-      if (h.cita) texto(`“${h.cita}”`, { size: 9.5, color: GRIS });
-      y -= 12; // separación entre hallazgos
-    });
+
+    // Agrupados por persona: el nombre va una sola vez como subtítulo.
+    const grupos = new Map<string, Hallazgo[]>();
+    for (const h of hallazgos) {
+      const clave = (h.persona ?? "").trim() || "General";
+      grupos.set(clave, [...(grupos.get(clave) ?? []), h]);
+    }
+
+    for (const [persona, lista] of grupos) {
+      asegurar(50);
+      y -= 6;
+      texto(persona, { font: negrita, size: 11.5, color: AZUL });
+      y -= 2;
+      lista.forEach((h, i) => {
+        texto(`${i + 1}. ${h.titulo}`, { font: negrita, size: 10.5 });
+        if (h.detalle) texto(h.detalle, { color: NEGRO });
+        if (h.seguimiento) texto(`Seguimiento: ${h.seguimiento}`, { size: 9.8, color: AZUL });
+        if (h.cita) texto(`“${h.cita}”`, { size: 9.5, color: GRIS });
+        y -= 8;
+      });
+    }
   }
 
   if (compromisos.length) {
@@ -624,16 +639,26 @@ export async function minutaDOCX({
 
   if (hallazgos.length) {
     cuerpo.push(titulo("Hallazgos y seguimiento"));
-    hallazgos.forEach((h, i) => {
-      cuerpo.push(
-        new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${h.titulo}`, bold: true })] }),
-        ...(h.detalle ? [new Paragraph({ text: h.detalle, spacing: { after: 80 } })] : []),
-        ...(h.seguimiento
-          ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })], spacing: { after: 80 } })]
-          : []),
-        ...(h.cita ? [new Paragraph({ children: [new TextRun({ text: `“${h.cita}”`, italics: true, color: "55617A" })], spacing: { after: 220 } })] : [])
-      );
-    });
+
+    const grupos = new Map<string, Hallazgo[]>();
+    for (const h of hallazgos) {
+      const clave = (h.persona ?? "").trim() || "General";
+      grupos.set(clave, [...(grupos.get(clave) ?? []), h]);
+    }
+
+    for (const [persona, lista] of grupos) {
+      cuerpo.push(new Paragraph({ children: [new TextRun({ text: persona, bold: true, size: 24, color: "0B2F6B" })], spacing: { before: 220, after: 80 } }));
+      lista.forEach((h, i) => {
+        cuerpo.push(
+          new Paragraph({ children: [new TextRun({ text: `${i + 1}. ${h.titulo}`, bold: true })] }),
+          ...(h.detalle ? [new Paragraph({ text: h.detalle, spacing: { after: 80 } })] : []),
+          ...(h.seguimiento
+            ? [new Paragraph({ children: [new TextRun({ text: `Seguimiento: ${h.seguimiento}`, color: "1F4E8C" })], spacing: { after: 80 } })]
+            : []),
+          ...(h.cita ? [new Paragraph({ children: [new TextRun({ text: `“${h.cita}”`, italics: true, color: "55617A" })], spacing: { after: 200 } })] : [])
+        );
+      });
+    }
   }
 
   if (tareas.length) {
