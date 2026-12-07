@@ -35,10 +35,10 @@ const PRECIO_ALTO = { entrada: 2.5, salida: 10 }; // gpt-4o, para la cotización
 const PRECIO_MINUTA = { entrada: 2, salida: 8 }; // gpt-4.1
 
 const OPERACIONES = {
-  analisis: { nombre: "Análisis de una sesión", entrada: 32000, salida: 1850 },
+  analisis: { nombre: "Análisis de una sesión", entrada: 32000, salida: 2500 },
   ajuste: { nombre: "Corrección de una minuta", entrada: 4500, salida: 800 },
   chat: { nombre: "Mensaje al agente", entrada: 5000, salida: 350 },
-  consejo: { nombre: "Análisis de un Consejo", entrada: 40000, salida: 2200 },
+  consejo: { nombre: "Análisis de un Consejo", entrada: 42000, salida: 2800 },
   brief: { nombre: "Brief de contexto", entrada: 30000, salida: 3000, busquedas: 3 },
 };
 
@@ -335,6 +335,10 @@ tabla(
 );
 
 escribir(`Total de inteligencia artificial: ${mxn(TOTAL_IA)} MXN al mes.`, { font: negrita, color: VERDE });
+
+nota(
+  "Estas cifras no son una proyección: ya se midieron con las primeras doce sesiones reales del programa, incluidas las minutas de los Consejos de noviembre. El costo por sesión es el que salió en la operación, no el de la lista de precios."
+);
 salto(8);
 
 escribir("Dos cotizaciones para el chat, según el modelo que se elija", { size: 10.5, font: negrita, color: AZUL });
@@ -575,8 +579,14 @@ nota(
 );
 
 seccion("10 · Lo que pedimos");
+
+escribir("Vigencia: a partir de noviembre de 2026", { size: 10.5, font: negrita, color: AZUL });
+escribir(
+  "El monto mensual corre desde noviembre de 2026, mes en que la plataforma entró en operación con los cinco Consejos y las cuentas de los coaches. Si la aprobación llega en diciembre, el primer pago cubre noviembre y diciembre."
+);
+salto(4);
 vinetas([
-  "Un presupuesto mensual de $1,000 MXN que cubre inteligencia artificial, hosting en Amplify, la base de datos con respaldo diario y el mantenimiento evolutivo del sistema. El cálculo de este documento da alrededor de $795 MXN; el resto es margen para meses con más uso, más tráfico o mejoras adicionales.",
+  `Un presupuesto mensual de $1,000 MXN que cubre inteligencia artificial, hosting en Amplify, la base de datos con respaldo diario y el mantenimiento evolutivo del sistema. El cálculo de este documento da alrededor de ${mxn(TOTAL)} MXN; el resto es margen para meses con más uso, más tráfico o mejoras adicionales.`,
   "Un subdominio de cedem.com.mx. Si no está disponible en GoDaddy, se puede registrar un dominio directo en AWS, con un costo anual aproximado de 30 a 60 USD.",
 ]);
 
@@ -584,13 +594,13 @@ salto(6);
 destacado(
   "Inversión mensual solicitada",
   "$1,000 MXN",
-  "IA, hosting, base de datos y mantenimiento del sistema"
+  "desde noviembre de 2026 · IA, hosting, base de datos y mantenimiento"
 );
 
 escribir("Qué recibe la firma a cambio", { size: 11, font: negrita, color: AZUL });
 salto(2);
 vinetas([
-  "La plataforma operando, con las cuentas de los cuatro coaches y sus alumnos.",
+  "La plataforma operando, con las cuentas de los cinco coaches y sus veinte alumnos.",
   "La metodología indexada y consultable, con la fuente a la mano en cada respuesta.",
   "Una base de datos propia, con respaldo diario y exportable en cualquier momento.",
   "El expediente de cada alumno: sesiones, compromisos, tareas y documentos en un solo lugar.",
