@@ -4,6 +4,29 @@ import PptxGenJS from "pptxgenjs";
 import { LOGO_MIEEF } from "./logo";
 
 export type Persona = { nombre: string; empresa?: string | null; cargo?: string | null; reto?: string | null };
+/** Une asistentes con la empresa que trajo el análisis, sin repetir nombres. */
+export function asistentesConEmpresa(sesion: {
+  asistentes?: string[] | null;
+  participantes?: { nombre: string; empresa?: string }[] | null;
+}): string[] {
+  const sinAcentos = (t: string) =>
+    t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").trim();
+
+  const empresas = new Map<string, string>();
+  for (const p of sesion.participantes ?? []) {
+    if (p.empresa) empresas.set(sinAcentos(p.nombre), p.empresa);
+  }
+
+  return (sesion.asistentes ?? []).map((nombre) => {
+    const dicho = sinAcentos(nombre);
+    const primero = dicho.split(" ")[0];
+    const encontrado =
+      empresas.get(dicho) ??
+      [...empresas.entries()].find(([oficial]) => oficial.split(" ")[0] === primero)?.[1];
+    return encontrado ? `${nombre} (${encontrado})` : nombre;
+  });
+}
+
 export type SesionDoc = {
   fecha: string;
   titulo?: string | null;
@@ -164,13 +187,7 @@ export async function minutaPDF({
   if (sesion.titulo) texto(sesion.titulo, { size: 12, font: negrita, color: NEGRO });
   texto(`Fecha: ${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`, { size: 10, color: GRIS });
   if (sesion.asistentes?.length) {
-    texto(`Asistentes: ${sesion.asistentes.join(" · ")}`, { size: 10, color: GRIS });
-  }
-  if (sesion.participantes?.length) {
-    const linea = sesion.participantes
-      .map((p) => (p.empresa ? `${p.nombre} (${p.empresa})` : p.nombre))
-      .join(" · ");
-    texto(`Participantes: ${linea}`, { size: 10, color: GRIS });
+    texto(`Asistentes: ${asistentesConEmpresa(sesion).join(" · ")}`, { size: 10, color: GRIS });
   }
   y -= 16;
 
@@ -589,12 +606,7 @@ export async function minutaDOCX({
           text: [
             sesion.titulo ? `${sesion.titulo} · ` : sesion.tipo === "consejo" ? "" : "Sesión del ",
             `${fechaBonita(sesion.fecha)} · Coach: ${coach.nombre}`,
-            sesion.asistentes?.length ? ` · Asistentes: ${sesion.asistentes.join(", ")}` : "",
-            sesion.participantes?.length
-              ? ` · Participantes: ${sesion.participantes
-                  .map((p) => (p.empresa ? `${p.nombre} (${p.empresa})` : p.nombre))
-                  .join(", ")}`
-              : "",
+            sesion.asistentes?.length ? ` · Asistentes: ${asistentesConEmpresa(sesion).join(", ")}` : "",
           ].join(""),
           color: "55617A",
         }),
