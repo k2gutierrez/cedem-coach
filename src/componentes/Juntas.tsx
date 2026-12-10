@@ -20,12 +20,12 @@ export default function Juntas({
   alumnoId,
   alumnos,
   esAdmin,
-  nombreCoach,
+  coaches = [],
 }: {
   alumnoId?: string;
   alumnos: { id: string; nombre: string }[];
   esAdmin?: boolean;
-  nombreCoach?: (coachId: string) => string;
+  coaches?: { id: string; nombre: string }[];
 }) {
   const [juntas, setJuntas] = useState<Junta[]>([]);
   const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10));
@@ -187,7 +187,7 @@ export default function Juntas({
                   <strong>{j.titulo}</strong>
                   <div className="text-sm text-[var(--texto-suave)]">
                     {new Date(`${j.fecha}T12:00:00`).toLocaleDateString("es-MX", { dateStyle: "long" })}
-                    {esAdmin && nombreCoach ? ` · ${nombreCoach(j.coach_id)}` : ""}
+                    {esAdmin && coaches.length ? ` · ${coaches.find((c) => c.id === j.coach_id)?.nombre ?? "—"}` : ""}
                     {j.alumnos?.length ? ` · ${j.alumnos.map((a) => a.nombre).join(", ")}` : ""}
                   </div>
                   <div className="text-xs text-[var(--texto-suave)]">

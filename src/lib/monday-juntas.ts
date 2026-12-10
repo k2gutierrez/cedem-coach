@@ -1,6 +1,7 @@
 import { db } from "./supabase";
 
 const URL_API = "https://api.monday.com/v2";
+const URL_ARCHIVOS = "https://api.monday.com/v2/file"; // los adjuntos van por aquí
 const TABLERO = process.env.MONDAY_TABLERO_JUNTAS || "18443655153";
 const TOKEN = process.env.MONDAY_API_TOKEN || "";
 
@@ -148,11 +149,12 @@ export async function sincronizarJunta(
           "query",
           `mutation ($file: File!) { add_file_to_column(item_id: ${itemId}, column_id: "${COL.archivo}", file: $file) { id } }`
         );
-        forma.append("variables", JSON.stringify({ file: null }));
+        // monday usa el formato multipart de GraphQL: query + map + file.
+        forma.append("map", JSON.stringify({ file: ["variables.file"] }));
         forma.append("file", blob, junta.nombre_archivo ?? "junta.pdf");
 
         const subida = await conReintentos(async () => {
-          const r = await fetch(URL_API, {
+          const r = await fetch(URL_ARCHIVOS, {
             method: "POST",
             headers: { Authorization: TOKEN, "API-Version": "2024-10" },
             body: forma,

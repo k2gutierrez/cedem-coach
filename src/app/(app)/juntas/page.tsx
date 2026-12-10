@@ -26,7 +26,7 @@ export default async function PaginaJuntas() {
       <Juntas
         alumnos={(alumnos ?? []).map((a) => ({ id: a.id, nombre: a.nombre }))}
         esAdmin={usuario.rol === "admin"}
-        nombreCoach={(id) => (coaches ?? []).find((c) => c.id === id)?.nombre ?? "—"}
+        coaches={(coaches ?? []).map((c) => ({ id: c.id, nombre: c.nombre }))}
       />
     </div>
   );
