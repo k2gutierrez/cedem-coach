@@ -3,7 +3,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 
 export type ResultadoExtraccion = {
   texto: string;
-  tipo: "texto" | "docx" | "pdf" | "audio" | "imagen";
+  tipo: "texto" | "docx" | "pptx" | "pdf" | "audio" | "imagen";
   caracteres: number;
   meta: Record<string, unknown>;
 };
@@ -17,6 +17,7 @@ export function claseDe(nombre: string): ResultadoExtraccion["tipo"] | null {
   if (!ext) return null;
   if (TEXTO.includes(ext)) return "texto";
   if (ext === ".docx") return "docx";
+  if (ext === ".pptx") return "pptx";
   if (ext === ".pdf") return "pdf";
   if (AUDIO.includes(ext)) return "audio";
   if (IMAGEN.includes(ext)) return "imagen";
@@ -191,6 +192,8 @@ export async function extraer(buffer: Buffer, nombre: string, mime: string): Pro
   } else if (clase === "docx") {
     const { value } = await mammoth.extractRawText({ buffer });
     texto = unirHablantes(normalizar(value));
+  } else if (clase === "pptx") {
+    texto = unirHablantes(normalizar(await extraerPPTX(buffer)));
   } else if (clase === "pdf") {
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
     const { text } = await extractText(pdf, { mergePages: true });
@@ -270,4 +273,37 @@ async function leerPDFconIA(buffer: Buffer): Promise<string> {
   } catch {
     return "";
   }
+}
+
+/** Texto de un PowerPoint: recorre las diapositivas y saca lo que dicen. */
+export async function extraerPPTX(buffer: Buffer): Promise<string> {
+  const JSZip = (await import("jszip")).default;
+  const zip = await JSZip.loadAsync(buffer);
+
+  const hojas = Object.keys(zip.files)
+    .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => {
+      const na = Number(a.match(/slide(\d+)\.xml/)?.[1] ?? 0);
+      const nb = Number(b.match(/slide(\d+)\.xml/)?.[1] ?? 0);
+      return na - nb;
+    });
+
+  const partes: string[] = [];
+  for (const [i, ruta] of hojas.entries()) {
+    const xml = await zip.files[ruta].async("string");
+    const textos = [...xml.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((m) =>
+      m[1]
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .trim()
+    );
+
+    const limpio = textos.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+    if (limpio) partes.push(`— Diapositiva ${i + 1} —\n${limpio}`);
+  }
+
+  return partes.join("\n\n");
 }

@@ -7,6 +7,7 @@ import { iaConfigurada, modeloChat, URL_CHAT } from "@/lib/ia";
 import { limitar } from "@/lib/limites";
 import { buscarMaterial } from "@/lib/material";
 import { buscarAnexos } from "@/lib/anexos";
+import { buscarJuntas } from "@/lib/juntas";
 import { indiceMaterial } from "@/lib/material-indice";
 
 export const maxDuration = 60;
@@ -337,6 +338,17 @@ export async function POST(req: Request) {
     for (const a of anexos) {
       lineas.push(`— ${a.nombre}:`);
       lineas.push(recortar(a.fragmento, 900));
+      lineas.push("");
+    }
+  }
+
+  // Juntas técnicas: las del coach; coordinación busca en todas.
+  const juntas = await buscarJuntas(ultima, usuario.rol === "admin" ? null : usuario.id, 4);
+  if (juntas.length) {
+    lineas.push("", "JUNTAS TÉCNICAS (fragmentos relevantes):");
+    for (const j of juntas) {
+      lineas.push(`— ${j.titulo} (junta del ${j.fecha}):`);
+      lineas.push(recortar(j.fragmento, 800));
       lineas.push("");
     }
   }

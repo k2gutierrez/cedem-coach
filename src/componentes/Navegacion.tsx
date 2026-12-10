@@ -12,6 +12,7 @@ const ENLACES = [
   { href: "/alumnos", texto: "Alumnos", icono: "☺" },
   { href: "/consejos", texto: "Consejo", icono: "▤" },
   { href: "/subir", texto: "Subir sesión coaching", icono: "↑" },
+  { href: "/juntas", texto: "Juntas técnicas", icono: "▥" },
   { href: "/monday", texto: "Monday", icono: "▦" },
   { href: "/chat", texto: "Agente", icono: "✦" },
 ];
