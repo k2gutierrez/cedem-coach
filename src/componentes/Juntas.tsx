@@ -176,7 +176,32 @@ export default function Juntas({
       </section>
 
       <section className="tarjeta" style={{ padding: 22 }}>
-        <h2 className="text-lg font-bold">Juntas técnicas</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Juntas técnicas</h2>
+          {esAdmin && juntas.some((j) => j.monday_estado !== "enviado") && (
+            <button
+              type="button"
+              className="btn btn-suave"
+              disabled={enviando === "pendientes"}
+              onClick={async () => {
+                setEnviando("pendientes");
+                const t = toast.loading("Reenviando las pendientes a monday…");
+                const r = await fetch("/api/juntas/monday", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ pendientes: true }),
+                });
+                const j = (await r.json().catch(() => ({}))) as { enviadas?: number; con_error?: number };
+                if (!r.ok) toast.error("No se pudo reenviar.", { id: t, duration: 8000 });
+                else toast.success(`Enviadas ${j.enviadas ?? 0} · con error ${j.con_error ?? 0}`, { id: t, duration: 8000 });
+                setEnviando(null);
+                await cargar();
+              }}
+            >
+              {enviando === "pendientes" ? "Reenviando…" : "Reenviar pendientes a monday"}
+            </button>
+          )}
+        </div>
         {juntas.length === 0 ? (
           <p className="mt-2 text-[var(--texto-suave)]">Todavía no hay juntas registradas.</p>
         ) : (
